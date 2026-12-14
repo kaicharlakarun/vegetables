@@ -19,6 +19,23 @@
     document.getElementById('set-bill-title').value = settings.defaultBillTitle || '';
     document.getElementById('set-language').value = settings.defaultLanguage || 'telugu';
 
+    const billFormatEl = document.getElementById('set-bill-format');
+    if (billFormatEl) billFormatEl.value = settings.billFormat || 'bill_of_supply';
+    const bosTitleEl = document.getElementById('set-bos-title');
+    if (bosTitleEl) bosTitleEl.value = settings.billOfSupplyTitle || 'Bill of Supply';
+    const gstinEl = document.getElementById('set-company-gstin');
+    if (gstinEl) gstinEl.value = settings.companyGstin || '';
+    const stateNameEl = document.getElementById('set-state-name');
+    if (stateNameEl) stateNameEl.value = settings.stateName || '';
+    const stateCodeEl = document.getElementById('set-state-code');
+    if (stateCodeEl) stateCodeEl.value = settings.stateCode || '';
+    const posEl = document.getElementById('set-place-of-supply');
+    if (posEl) posEl.value = settings.placeOfSupply || '';
+    const declEl = document.getElementById('set-declaration');
+    if (declEl) declEl.value = settings.declarationText || '';
+    const footEl = document.getElementById('set-footer-note');
+    if (footEl) footEl.value = settings.footerNote || '';
+
     document.getElementById('set-bill-prefix').value = settings.billPrefix || 'VS';
     document.getElementById('set-next-number').value = String(counter.nextNumber || 1);
     document.getElementById('set-paper-size').value = settings.paperSize || 'A4';
@@ -85,7 +102,15 @@
       phone: document.getElementById('set-phone').value.trim(),
       address: document.getElementById('set-address').value.trim(),
       logoDataUrl: stagedLogoDataUrl,
+      billFormat: (document.getElementById('set-bill-format') || {}).value || 'bill_of_supply',
       defaultBillTitle: document.getElementById('set-bill-title').value.trim() || preset.billTitle,
+      billOfSupplyTitle: ((document.getElementById('set-bos-title') || {}).value || '').trim() || 'Bill of Supply',
+      companyGstin: ((document.getElementById('set-company-gstin') || {}).value || '').trim(),
+      stateName: ((document.getElementById('set-state-name') || {}).value || '').trim() || 'Andhra Pradesh',
+      stateCode: ((document.getElementById('set-state-code') || {}).value || '').trim() || '37',
+      placeOfSupply: ((document.getElementById('set-place-of-supply') || {}).value || '').trim() || 'Andhra Pradesh',
+      declarationText: ((document.getElementById('set-declaration') || {}).value || '').trim(),
+      footerNote: ((document.getElementById('set-footer-note') || {}).value || '').trim(),
       defaultLanguage: lang,
       billPrefix: prefix,
       paperSize: document.getElementById('set-paper-size').value || 'A4',

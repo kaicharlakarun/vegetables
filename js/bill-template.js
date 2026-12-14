@@ -8,6 +8,7 @@
 
   const VBS = (global.VBS = global.VBS || {});
   const ROWS_PER_PAGE = 15;
+  const BOS_ROWS_PER_PAGE = 18;
 
   let activePreviewBill = null;
   let onPreviewCloseCallback = null;
@@ -65,7 +66,8 @@
     const h = settings.headings;
     const isFirstPage = pageIndex === 0;
     const isLastPage = pageIndex === totalPages - 1;
-    const grandTotalPaise = Calc.calculateGrandTotalPaise(bill.items || []);
+    const expenses = Array.isArray(bill.expenses) ? bill.expenses : [];
+    const grandTotalPaise = Calc.calculateGrandTotalPaise(bill.items || [], expenses);
     const grandTotalFormatted = Calc.formatPaise(grandTotalPaise);
 
     const dateFormatted = Calc.formatDateDisplay(bill.date, true) || '____ / ____ / ______';
@@ -130,10 +132,25 @@
       rowsHtml += buildItemRowHtml(item, startIndex + i + 1);
     }
 
-    // Bottom Total Row (or Continued note on intermediate pages)
+    // Bottom Expense Rows & Total Row (or Continued note on intermediate pages)
+    let expenseRowsHtml = '';
+    if (isLastPage && expenses.length > 0) {
+      expenses.forEach(function (exp) {
+        const expPaise = Calc.toFixedInt(exp.amount, 2);
+        const expAmtStr = expPaise !== null ? Calc.formatPaise(expPaise) : '₹0';
+        expenseRowsHtml += (
+          '<tr>' +
+            '<td class="bill-cell-sl">&nbsp;</td>' +
+            '<td class="bill-cell-particulars" colspan="3" style="text-align:right; font-weight:600;">' + Calc.escapeHtml(exp.name || 'Other Expense') + '</td>' +
+            '<td class="bill-cell-amount">' + expAmtStr + '</td>' +
+          '</tr>'
+        );
+      });
+    }
+
     let bottomRowHtml = '';
     if (isLastPage) {
-      bottomRowHtml = (
+      bottomRowHtml = expenseRowsHtml + (
         '<tr class="bill-total-row">' +
           '<td>&nbsp;</td>' +
           '<td>&nbsp;</td>' +
@@ -229,7 +246,295 @@
   }
 
   /**
-   * Render complete traditional paper bill HTML (1 or more A4 pages) into a target element.
+   * Build Tally-style "Bill of Supply" page matching reference PDFs 8-3.pdf & 9-2.pdf.
+   */
+  function buildBosItemRowHtml(item, rowNumber) {
+    const Calc = VBS.Calculations;
+    const name = Calc.escapeHtml(item.name || '');
+    const hsn = Calc.escapeHtml(item.hsn || '');
+    const amountPaise = Calc.calculateItemAmountPaise(item);
+    const amountStr = Calc.formatPaise(amountPaise, { noSymbol: true, alwaysDecimals: true });
+
+    let qtyHtml = '—';
+    let rateHtml = '—';
+    let perHtml = '—';
+
+    if (item.type === 'kg') {
+      qtyHtml = Calc.formatFixedKg(item.kg) + ' kg';
+      const ratePaise = Calc.toFixedInt(item.rate, 2);
+      rateHtml = ratePaise !== null ? Calc.formatPaise(ratePaise, { noSymbol: true, alwaysDecimals: true }) : '0.00';
+      perHtml = 'kg';
+    } else if (item.type === 'quantity') {
+      const unitStr = item.unit ? Calc.escapeHtml(item.unit) : 'No';
+      qtyHtml = Calc.formatQtyNumber(item.quantity) + ' ' + unitStr;
+      const ratePaise = Calc.toFixedInt(item.rate, 2);
+      rateHtml = ratePaise !== null ? Calc.formatPaise(ratePaise, { noSymbol: true, alwaysDecimals: true }) : '0.00';
+      perHtml = unitStr;
+    }
+
+    return (
+      '<tr class="bos-item-row">' +
+        '<td class="bos-cell-sl">' + rowNumber + '</td>' +
+        '<td class="bos-cell-desc">' + name + '</td>' +
+        '<td class="bos-cell-hsn">' + hsn + '</td>' +
+        '<td class="bos-cell-mrp"></td>' +
+        '<td class="bos-cell-qty">' + qtyHtml + '</td>' +
+        '<td class="bos-cell-rate">' + rateHtml + '</td>' +
+        '<td class="bos-cell-per">' + perHtml + '</td>' +
+        '<td class="bos-cell-amt">' + amountStr + '</td>' +
+      '</tr>'
+    );
+  }
+
+  function buildBillOfSupplySheetHtml(bill, settings, customerObj, pageItems, startIndex, pageIndex, totalPages) {
+    const Calc = VBS.Calculations;
+    const isFirstPage = pageIndex === 0;
+    const isLastPage = pageIndex === totalPages - 1;
+    const meta = bill.meta || {};
+    const expenses = Array.isArray(bill.expenses) ? bill.expenses : [];
+
+    const grandTotalPaise = Calc.calculateGrandTotalPaise(bill.items || [], expenses);
+    const grandTotalDecimals = Calc.formatPaise(grandTotalPaise, { noSymbol: true, alwaysDecimals: true });
+    const grandTotalWithSymbol = '₹ ' + grandTotalDecimals;
+
+    const totalKgMilli = Calc.calculateTotalKgMilli(bill.items || []);
+    const totalKgStr = totalKgMilli > 0 ? Calc.formatFixedKg(totalKgMilli / 1000) + ' kg' : '';
+
+    const docTitle = Calc.escapeHtml(settings.billOfSupplyTitle || 'Bill of Supply');
+    const billNoText = Calc.escapeHtml(bill.billNumber || '') +
+      (bill.status === 'draft' ? ' (DRAFT)' : '') +
+      (totalPages > 1 ? ' (' + (pageIndex + 1) + '/' + totalPages + ')' : '');
+    const datedText = Calc.escapeHtml(Calc.formatDateShortMonth(bill.date) || '');
+
+    const businessName = Calc.escapeHtml(settings.businessName || '');
+    const sellerSubParts = [];
+    if (settings.proprietor && settings.proprietor.trim()) sellerSubParts.push(Calc.escapeHtml(settings.proprietor.trim()));
+    if (settings.address && settings.address.trim()) sellerSubParts.push(Calc.escapeHtml(settings.address.trim()));
+    if (settings.phone && settings.phone.trim()) sellerSubParts.push('Ph: ' + Calc.escapeHtml(settings.phone.trim()));
+    const sellerSubHtml = sellerSubParts.length
+      ? '<div class="bos-seller-sub">' + sellerSubParts.join(' &bull; ') + '</div>'
+      : '';
+    const sellerLogoHtml = settings.logoDataUrl
+      ? '<img src="' + Calc.escapeHtml(settings.logoDataUrl) + '" alt="Logo" class="bos-seller-logo">'
+      : '';
+
+    const custName = Calc.escapeHtml(bill.customerName || '');
+    const custAddressHtml = customerObj && customerObj.address && customerObj.address.trim()
+      ? '<div class="bos-party-line">' + Calc.escapeHtml(customerObj.address.trim()) + '</div>'
+      : '';
+    const custGstin = Calc.escapeHtml((customerObj && customerObj.gstin && customerObj.gstin.trim()) || 'CONSUMER');
+    const stateName = Calc.escapeHtml(settings.stateName || 'Andhra Pradesh');
+    const stateCode = Calc.escapeHtml(settings.stateCode || '37');
+    const stateDisplay = stateCode ? stateName + ', Code : ' + stateCode : stateName;
+    const placeOfSupply = Calc.escapeHtml(settings.placeOfSupply || stateName);
+
+    const headerHtml = isFirstPage
+      ? (
+        '<div class="bos-header-grid">' +
+          '<div class="bos-left-col">' +
+            '<div class="bos-seller-box">' +
+              '<div class="bos-seller-top">' +
+                sellerLogoHtml +
+                '<div class="bos-seller-name">' + businessName + '</div>' +
+              '</div>' +
+              sellerSubHtml +
+            '</div>' +
+            '<div class="bos-party-box">' +
+              '<div class="bos-party-label">Consignee (Ship to)</div>' +
+              '<div class="bos-party-name">' + custName + '</div>' +
+              custAddressHtml +
+              '<div class="bos-party-kv"><span class="bos-party-k">GSTIN/UIN</span><span class="bos-party-v">: ' + custGstin + '</span></div>' +
+              '<div class="bos-party-kv"><span class="bos-party-k">State Name</span><span class="bos-party-v">: ' + stateDisplay + '</span></div>' +
+            '</div>' +
+            '<div class="bos-party-box bos-buyer-box">' +
+              '<div class="bos-party-label">Buyer (Bill to)</div>' +
+              '<div class="bos-party-name">' + custName + '</div>' +
+              custAddressHtml +
+              '<div class="bos-party-kv"><span class="bos-party-k">State Name</span><span class="bos-party-v">: ' + stateDisplay + '</span></div>' +
+              '<div class="bos-party-kv"><span class="bos-party-k">Place of Supply</span><span class="bos-party-v">: ' + placeOfSupply + '</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="bos-right-col">' +
+            '<div class="bos-meta-row">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Invoice No.</div><div class="bos-meta-val is-bold">' + billNoText + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Dated</div><div class="bos-meta-val is-bold">' + datedText + '</div></div>' +
+            '</div>' +
+            '<div class="bos-meta-row">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Delivery Note</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.deliveryNote || '') + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Mode/Terms of Payment</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.paymentTerms || '') + '</div></div>' +
+            '</div>' +
+            '<div class="bos-meta-row">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Reference No. &amp; Date.</div><div class="bos-meta-val is-bold">' + Calc.escapeHtml(meta.referenceNo || '') + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Other References</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.otherReferences || '') + '</div></div>' +
+            '</div>' +
+            '<div class="bos-meta-row">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Buyer\'s Order No.</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.buyerOrderNo || '') + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Dated</div><div class="bos-meta-val"></div></div>' +
+            '</div>' +
+            '<div class="bos-meta-row">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Dispatch Doc No.</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.dispatchDocNo || '') + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Delivery Note Date</div><div class="bos-meta-val"></div></div>' +
+            '</div>' +
+            '<div class="bos-meta-row">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Dispatched through</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.dispatchedThrough || '') + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Destination</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.destination || '') + '</div></div>' +
+            '</div>' +
+            '<div class="bos-terms-cell"><div class="bos-meta-label">Terms of Delivery</div><div class="bos-meta-val">' + Calc.escapeHtml(meta.termsOfDelivery || '') + '</div></div>' +
+          '</div>' +
+        '</div>'
+      )
+      : (
+        '<div class="bos-header-grid">' +
+          '<div class="bos-left-col" style="padding: 1.5mm 2mm;">' +
+            '<div class="bos-party-label">Buyer (Bill to)</div>' +
+            '<div class="bos-party-name">' + custName + ' (Contd.)</div>' +
+          '</div>' +
+          '<div class="bos-right-col">' +
+            '<div class="bos-meta-row" style="border-bottom: none;">' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Invoice No.</div><div class="bos-meta-val is-bold">' + billNoText + '</div></div>' +
+              '<div class="bos-meta-cell"><div class="bos-meta-label">Dated</div><div class="bos-meta-val is-bold">' + datedText + '</div></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+
+    let itemRowsHtml = '';
+    for (let i = 0; i < pageItems.length; i += 1) {
+      itemRowsHtml += buildBosItemRowHtml(pageItems[i], startIndex + i + 1);
+    }
+
+    let bosExpenseRowsHtml = '';
+    if (isLastPage && expenses.length > 0) {
+      expenses.forEach(function (exp) {
+        const expPaise = Calc.toFixedInt(exp.amount, 2);
+        const expAmtStr = Calc.formatPaise(expPaise !== null ? expPaise : 0, { noSymbol: true, alwaysDecimals: true });
+        bosExpenseRowsHtml += (
+          '<tr class="bos-item-row">' +
+            '<td class="bos-cell-sl"></td>' +
+            '<td class="bos-cell-desc" style="font-style: italic;">' + Calc.escapeHtml(exp.name || 'Other Expense') + '</td>' +
+            '<td></td>' +
+            '<td></td>' +
+            '<td></td>' +
+            '<td></td>' +
+            '<td></td>' +
+            '<td class="bos-cell-amt">' + expAmtStr + '</td>' +
+          '</tr>'
+        );
+      });
+    }
+
+    const expRowCount = isLastPage ? expenses.length : 0;
+    const baseTableSpaceMm = isFirstPage ? 112 : 168;
+    const spacerHeightMm = Math.max(8, Math.round((baseTableSpaceMm - (pageItems.length + expRowCount) * 5.6) * 10) / 10);
+    const spacerRowHtml =
+      '<tr class="bos-spacer-row">' +
+        '<td style="height: ' + spacerHeightMm + 'mm;"></td>' +
+        '<td></td><td></td><td></td><td></td><td></td><td></td><td></td>' +
+      '</tr>';
+
+    const totalRowHtml = isLastPage
+      ? (
+        '<tr class="bos-total-row">' +
+          '<td></td>' +
+          '<td class="bos-total-label">Total</td>' +
+          '<td></td>' +
+          '<td></td>' +
+          '<td class="bos-cell-qty">' + totalKgStr + '</td>' +
+          '<td></td>' +
+          '<td></td>' +
+          '<td class="bos-cell-amt">' + grandTotalWithSymbol + '</td>' +
+        '</tr>'
+      )
+      : (
+        '<tr class="bos-total-row">' +
+          '<td></td>' +
+          '<td colspan="7" style="text-align: right; font-style: italic;">Continued on page ' + (pageIndex + 2) + '...</td>' +
+        '</tr>'
+      );
+
+    const lowerSectionsHtml = isLastPage
+      ? (
+        '<div class="bos-words-box">' +
+          '<div class="bos-words-head">' +
+            '<span>Amount Chargeable (in words)</span>' +
+            '<i>E. &amp; O.E</i>' +
+          '</div>' +
+          '<div class="bos-words-val">' + Calc.escapeHtml(Calc.amountToWordsINR(grandTotalPaise, 'INR')) + '</div>' +
+        '</div>' +
+        '<table class="bos-tax-table">' +
+          '<tr>' +
+            '<td colspan="7"></td>' +
+            '<td class="bos-tax-val-col">Taxable<br>Value</td>' +
+          '</tr>' +
+          '<tr>' +
+            '<td colspan="7"></td>' +
+            '<td class="bos-tax-val-col">' + grandTotalDecimals + '</td>' +
+          '</tr>' +
+          '<tr>' +
+            '<td colspan="7" style="text-align: right; font-weight: 700; padding-right: 2mm;">Total:</td>' +
+            '<td class="bos-tax-val-col" style="font-weight: 700;">' + grandTotalDecimals + '</td>' +
+          '</tr>' +
+        '</table>' +
+        '<div class="bos-bottom-grid">' +
+          '<div class="bos-decl-col">' +
+            '<div class="bos-decl-kv"><span class="bos-decl-k">Tax Amount (in words) :</span><span class="bos-decl-v">NIL</span></div>' +
+            (settings.companyGstin && settings.companyGstin.trim()
+              ? '<div class="bos-decl-kv"><span class="bos-decl-k">Company\'s GSTIN/UIN :</span><span class="bos-decl-v">' + Calc.escapeHtml(settings.companyGstin.trim()) + '</span></div>'
+              : '') +
+            '<div class="bos-decl-title">Declaration</div>' +
+            '<div>' + Calc.escapeHtml(settings.declarationText || 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.') + '</div>' +
+            (bill.status === 'revised' && bill.revisionCount > 0
+              ? '<div style="margin-top: 1mm; font-size: 7.5pt;">Revised Copy (v' + (bill.revisionCount + 1) + ')</div>'
+              : '') +
+          '</div>' +
+          '<div class="bos-sign-col">' +
+            '<div class="bos-sign-box">' +
+              '<div class="bos-sign-for">' + (businessName ? 'for ' + businessName : '') + '</div>' +
+              '<div>Authorised Signatory</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      )
+      : '';
+
+    const footerNoteHtml = isLastPage && settings.footerNote !== ''
+      ? '<div class="bos-computer-note">' + Calc.escapeHtml(settings.footerNote || 'This is a Computer Generated Invoice') + '</div>'
+      : '';
+
+    return (
+      '<article class="bill-sheet bos-sheet">' +
+        '<div class="bos-doc-title">' + docTitle + '</div>' +
+        '<div class="bos-outer-box">' +
+          headerHtml +
+          '<table class="bos-items-table">' +
+            '<thead>' +
+              '<tr>' +
+                '<th class="bos-col-sl">Sl<br>No.</th>' +
+                '<th class="bos-col-desc">Description of Goods</th>' +
+                '<th class="bos-col-hsn">HSN/SAC</th>' +
+                '<th class="bos-col-mrp">MRP/<br>Marginal</th>' +
+                '<th class="bos-col-qty">Quantity</th>' +
+                '<th class="bos-col-rate">Rate</th>' +
+                '<th class="bos-col-per">per</th>' +
+                '<th class="bos-col-amt">Amount</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' +
+              itemRowsHtml +
+              spacerRowHtml +
+              bosExpenseRowsHtml +
+              totalRowHtml +
+            '</tbody>' +
+          '</table>' +
+          lowerSectionsHtml +
+        '</div>' +
+        footerNoteHtml +
+      '</article>'
+    );
+  }
+
+  /**
+   * Render complete bill HTML (1 or more A4 pages) into a target element.
    */
   function renderBillInto(containerEl, bill, settingsOverride) {
     if (!containerEl || !bill) return;
@@ -237,20 +542,25 @@
     const customers = VBS.Storage.getCustomers();
     const customerObj = customers.find(function (c) { return c.id === bill.customerId; }) || null;
     const items = Array.isArray(bill.items) ? bill.items : [];
+    const useTeluguPad = settings.billFormat === 'telugu_cash_bill';
+    const perPage = useTeluguPad ? ROWS_PER_PAGE : BOS_ROWS_PER_PAGE;
 
-    // Chunk items into pages of 15 rows so multi-page bills never clip borders or rows
     const pages = [];
     if (items.length === 0) {
       pages.push([]);
     } else {
-      for (let i = 0; i < items.length; i += ROWS_PER_PAGE) {
-        pages.push(items.slice(i, i + ROWS_PER_PAGE));
+      for (let i = 0; i < items.length; i += perPage) {
+        pages.push(items.slice(i, i + perPage));
       }
     }
 
     let html = '';
     for (let p = 0; p < pages.length; p += 1) {
-      html += buildBillSheetHtml(bill, settings, customerObj, pages[p], p * ROWS_PER_PAGE, p, pages.length);
+      if (useTeluguPad) {
+        html += buildBillSheetHtml(bill, settings, customerObj, pages[p], p * perPage, p, pages.length);
+      } else {
+        html += buildBillOfSupplySheetHtml(bill, settings, customerObj, pages[p], p * perPage, p, pages.length);
+      }
     }
 
     containerEl.innerHTML = html;
@@ -294,7 +604,7 @@
 
     if (badge) {
       const Calc = VBS.Calculations;
-      const totalStr = Calc.formatPaise(Calc.calculateGrandTotalPaise(bill.items || []));
+      const totalStr = Calc.formatPaise(Calc.calculateGrandTotalPaise(bill.items || [], bill.expenses || []));
       badge.textContent = (bill.billNumber || 'Bill') + ' • ' + totalStr;
     }
     if (backLabel) {

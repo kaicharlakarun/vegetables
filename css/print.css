@@ -515,3 +515,394 @@
   }
 }
 
+/* =========================================================
+   BILL OF SUPPLY FORMAT (Reference PDFs 8-3.pdf & 9-2.pdf)
+   ========================================================= */
+.bos-sheet {
+  font-family: Arial, Helvetica, 'Noto Sans Telugu', 'Kohinoor Telugu', sans-serif;
+  padding: 0;
+  min-height: 262mm;
+}
+
+@media screen {
+  .bos-sheet {
+    padding: 5mm;
+  }
+}
+
+.bos-doc-title {
+  text-align: center;
+  font-size: 12pt;
+  font-weight: 700;
+  color: #000000;
+  margin: 0 0 1.5mm;
+  line-height: 1.2;
+}
+
+.bos-outer-box {
+  border: 1px solid #000000;
+  width: 100%;
+  box-sizing: border-box;
+  color: #000000;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top Header 2-Column Split */
+.bos-header-grid {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid #000000;
+}
+
+.bos-left-col {
+  width: 46%;
+  border-right: 1px solid #000000;
+  display: flex;
+  flex-direction: column;
+}
+
+.bos-right-col {
+  width: 54%;
+  display: flex;
+  flex-direction: column;
+}
+
+.bos-seller-box {
+  padding: 1.5mm 2mm;
+  border-bottom: 1px solid #000000;
+  min-height: 11mm;
+}
+
+.bos-seller-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bos-seller-logo {
+  max-height: 10mm;
+  max-width: 18mm;
+  object-fit: contain;
+}
+
+.bos-seller-name {
+  font-size: 9.5pt;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #000000;
+}
+
+.bos-seller-sub {
+  font-size: 7.8pt;
+  line-height: 1.25;
+  color: #000000;
+  margin-top: 0.6mm;
+}
+
+.bos-party-box {
+  padding: 1.4mm 2mm;
+  border-bottom: 1px solid #000000;
+}
+
+.bos-party-box.bos-buyer-box {
+  border-bottom: none;
+  flex: 1;
+}
+
+.bos-party-label {
+  font-size: 8pt;
+  line-height: 1.25;
+  margin-bottom: 0.5mm;
+}
+
+.bos-party-name {
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 0.4mm;
+}
+
+.bos-party-line {
+  font-size: 8.3pt;
+  line-height: 1.25;
+  margin-bottom: 0.4mm;
+}
+
+.bos-party-kv {
+  display: flex;
+  font-size: 8.2pt;
+  line-height: 1.25;
+}
+
+.bos-party-k {
+  width: 24mm;
+  flex-shrink: 0;
+}
+
+.bos-party-v {
+  flex: 1;
+  word-break: break-word;
+}
+
+/* Right Metadata Grid */
+.bos-meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid #000000;
+}
+
+.bos-meta-cell {
+  padding: 0.9mm 1.8mm;
+  min-height: 8.2mm;
+  box-sizing: border-box;
+}
+
+.bos-meta-cell:first-child {
+  border-right: 1px solid #000000;
+}
+
+.bos-meta-label {
+  font-size: 7.8pt;
+  line-height: 1.2;
+  margin-bottom: 0.4mm;
+}
+
+.bos-meta-val {
+  font-size: 8.6pt;
+  line-height: 1.25;
+  min-height: 3.5mm;
+  word-break: break-word;
+}
+
+.bos-meta-val.is-bold {
+  font-weight: 700;
+}
+
+.bos-terms-cell {
+  padding: 0.9mm 1.8mm;
+  flex: 1;
+  min-height: 14mm;
+}
+
+/* Items Table (8 Columns Matching 8-3.pdf & 9-2.pdf) */
+.bos-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #000000;
+}
+
+.bos-items-table th,
+.bos-items-table td {
+  border-right: 1px solid #000000;
+  padding: 0.9mm 1.4mm;
+  color: #000000;
+  font-size: 8.6pt;
+  line-height: 1.25;
+}
+
+.bos-items-table th:last-child,
+.bos-items-table td:last-child {
+  border-right: none;
+}
+
+.bos-items-table thead th {
+  border-bottom: 1px solid #000000;
+  font-weight: 400;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 8.3pt;
+  padding: 1.2mm 1mm;
+}
+
+.bos-col-sl { width: 5%; }
+.bos-col-desc { width: 32%; }
+.bos-col-hsn { width: 10.5%; }
+.bos-col-mrp { width: 10.5%; }
+.bos-col-qty { width: 13%; }
+.bos-col-rate { width: 9.5%; }
+.bos-col-per { width: 5.5%; }
+.bos-col-amt { width: 14%; }
+
+.bos-item-row td {
+  vertical-align: top;
+  padding-top: 0.95mm;
+  padding-bottom: 0.95mm;
+}
+
+.bos-cell-sl {
+  text-align: right;
+  padding-right: 1.6mm !important;
+}
+
+.bos-cell-desc {
+  text-align: left;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.bos-cell-hsn {
+  text-align: left;
+}
+
+.bos-cell-mrp {
+  text-align: right;
+}
+
+.bos-cell-qty {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bos-cell-rate {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bos-cell-per {
+  text-align: left;
+  padding-left: 1.8mm !important;
+}
+
+.bos-cell-amt {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bos-spacer-row td {
+  padding: 0 !important;
+}
+
+.bos-total-row td {
+  border-top: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+  padding: 1.1mm 1.4mm;
+  font-size: 8.8pt;
+  vertical-align: middle;
+}
+
+.bos-total-label {
+  text-align: right;
+  font-weight: 400;
+  padding-right: 3mm !important;
+}
+
+/* Amount Chargeable (in words) */
+.bos-words-box {
+  padding: 1.2mm 2mm 1.8mm;
+  border-bottom: 1px solid #000000;
+}
+
+.bos-words-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 8.2pt;
+  line-height: 1.2;
+}
+
+.bos-words-val {
+  font-size: 9pt;
+  font-weight: 700;
+  margin-top: 0.7mm;
+  line-height: 1.25;
+}
+
+/* Taxable Value Box */
+.bos-tax-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #000000;
+}
+
+.bos-tax-table td {
+  border-bottom: 1px solid #000000;
+  font-size: 8.4pt;
+  line-height: 1.2;
+  padding: 0.8mm 1.4mm;
+}
+
+.bos-tax-val-col {
+  width: 14%;
+  border-left: 1px solid #000000;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom Declaration & Signatory */
+.bos-bottom-grid {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-height: 24mm;
+}
+
+.bos-decl-col {
+  width: 55%;
+  padding: 1.4mm 2mm;
+  font-size: 8.2pt;
+  line-height: 1.3;
+}
+
+.bos-decl-kv {
+  display: flex;
+  margin-bottom: 0.5mm;
+}
+
+.bos-decl-k {
+  width: 36mm;
+  flex-shrink: 0;
+}
+
+.bos-decl-v {
+  font-weight: 700;
+}
+
+.bos-decl-title {
+  text-decoration: underline;
+  margin-top: 1.2mm;
+  margin-bottom: 0.3mm;
+}
+
+.bos-sign-col {
+  width: 45%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.bos-sign-box {
+  border-top: 1px solid #000000;
+  border-left: 1px solid #000000;
+  height: 17mm;
+  padding: 1.2mm 2mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-size: 8.4pt;
+}
+
+.bos-sign-for {
+  font-weight: 700;
+}
+
+.bos-computer-note {
+  text-align: center;
+  font-size: 8.4pt;
+  color: #000000;
+  margin-top: 1.5mm;
+  line-height: 1.2;
+}
+
+@media print {
+  .bos-sheet {
+    padding: 0 !important;
+  }
+}
+

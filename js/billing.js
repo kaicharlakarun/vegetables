@@ -51,7 +51,19 @@
       customerId: customerId,
       customerName: customerName,
       status: 'new',
+      meta: {
+        referenceNo: '',
+        deliveryNote: '',
+        paymentTerms: '',
+        otherReferences: '',
+        buyerOrderNo: '',
+        dispatchDocNo: '',
+        dispatchedThrough: '',
+        destination: '',
+        termsOfDelivery: ''
+      },
       items: [],
+      expenses: [],
       revisions: [],
       revisionCount: 0,
       createdAt: null,
@@ -98,8 +110,22 @@
         customerId: cloned.customerId || '',
         customerName: cloned.customerName || '',
         status: 'new',
+        meta: Object.assign({
+          referenceNo: '',
+          deliveryNote: '',
+          paymentTerms: '',
+          otherReferences: '',
+          buyerOrderNo: '',
+          dispatchDocNo: '',
+          dispatchedThrough: '',
+          destination: '',
+          termsOfDelivery: ''
+        }, cloned.meta || {}),
         items: (cloned.items || []).map(function (it) {
           return Object.assign({}, it, { id: VBS.Storage.generateId('item') });
+        }),
+        expenses: (cloned.expenses || []).map(function (ex) {
+          return Object.assign({}, ex, { id: VBS.Storage.generateId('exp') });
         }),
         revisions: [],
         revisionCount: 0,
@@ -216,8 +242,49 @@
     }
 
     refreshCustomerDropdown();
+    syncDispatchMetaFromState();
     renderItemsTable();
+    renderExpensesList();
     resetEntryBar(false);
+  }
+
+  function syncDispatchMetaFromState() {
+    const meta = (currentBill && currentBill.meta) || {};
+    const fieldMap = {
+      'bill-meta-ref': 'referenceNo',
+      'bill-meta-delivery-note': 'deliveryNote',
+      'bill-meta-payment-terms': 'paymentTerms',
+      'bill-meta-other-ref': 'otherReferences',
+      'bill-meta-buyer-order': 'buyerOrderNo',
+      'bill-meta-dispatch-doc': 'dispatchDocNo',
+      'bill-meta-dispatched-through': 'dispatchedThrough',
+      'bill-meta-destination': 'destination',
+      'bill-meta-terms': 'termsOfDelivery'
+    };
+    Object.keys(fieldMap).forEach(function (elId) {
+      const el = document.getElementById(elId);
+      if (el) el.value = meta[fieldMap[elId]] || '';
+    });
+  }
+
+  function readDispatchMetaIntoState() {
+    if (!currentBill) return;
+    currentBill.meta = currentBill.meta || {};
+    const fieldMap = {
+      'bill-meta-ref': 'referenceNo',
+      'bill-meta-delivery-note': 'deliveryNote',
+      'bill-meta-payment-terms': 'paymentTerms',
+      'bill-meta-other-ref': 'otherReferences',
+      'bill-meta-buyer-order': 'buyerOrderNo',
+      'bill-meta-dispatch-doc': 'dispatchDocNo',
+      'bill-meta-dispatched-through': 'dispatchedThrough',
+      'bill-meta-destination': 'destination',
+      'bill-meta-terms': 'termsOfDelivery'
+    };
+    Object.keys(fieldMap).forEach(function (elId) {
+      const el = document.getElementById(elId);
+      if (el) currentBill.meta[fieldMap[elId]] = el.value.trim();
+    });
   }
 
   /* ---- Entry Type Switcher & Live Amount Preview ---- */
@@ -461,14 +528,81 @@
     updateTotalsSummary();
   }
 
+  function renderExpensesList() {
+    const listEl = document.getElementById('billing-expenses-list');
+    if (!listEl) return;
+
+    const Calc = VBS.Calculations;
+    const expenses = (currentBill && Array.isArray(currentBill.expenses)) ? currentBill.expenses : [];
+
+    if (expenses.length === 0) {
+      listEl.innerHTML = '';
+      listEl.classList.add('d-none');
+      updateTotalsSummary();
+      return;
+    }
+
+    listEl.classList.remove('d-none');
+    let html = '';
+    expenses.forEach(function (exp, idx) {
+      html += (
+        '<div class="expense-row" data-exp-idx="' + idx + '">' +
+          '<div class="expense-name-col">' +
+            '<input type="text" class="form-control form-control-sm inline-input exp-inline-name" data-exp-idx="' + idx + '" list="expense-suggestions" value="' + Calc.escapeHtml(exp.name || '') + '" placeholder="Expense description (e.g., Travelling Expenses)" aria-label="Expense description">' +
+          '</div>' +
+          '<div class="input-group input-group-sm">' +
+            '<span class="input-group-text">₹</span>' +
+            '<input type="number" min="0" step="any" inputmode="decimal" class="form-control inline-input inline-num fw-bold exp-inline-amount" data-exp-idx="' + idx + '" value="' + Calc.escapeHtml(exp.amount !== undefined ? exp.amount : '') + '" placeholder="0" aria-label="Expense amount">' +
+          '</div>' +
+          '<div>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger btn-exp-remove" data-exp-idx="' + idx + '" title="Remove expense">' +
+              '<i class="bi bi-trash"></i>' +
+            '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    });
+
+    listEl.innerHTML = html;
+    updateTotalsSummary();
+  }
+
+  function addExpenseRow(defaultName) {
+    if (!currentBill) return;
+    currentBill.expenses = Array.isArray(currentBill.expenses) ? currentBill.expenses : [];
+    ensureNumberReserved();
+    if (currentBill.status === 'new') currentBill.status = 'draft';
+
+    currentBill.expenses.push({
+      id: VBS.Storage.generateId('exp'),
+      name: defaultName || '',
+      amount: ''
+    });
+
+    renderExpensesList();
+    clearValidationAlert();
+
+    const idx = currentBill.expenses.length - 1;
+    const listEl = document.getElementById('billing-expenses-list');
+    if (listEl) {
+      const targetSel = defaultName ? '.exp-inline-amount[data-exp-idx="' + idx + '"]' : '.exp-inline-name[data-exp-idx="' + idx + '"]';
+      const inputEl = listEl.querySelector(targetSel);
+      if (inputEl) inputEl.focus();
+    }
+  }
+
   function updateTotalsSummary() {
     const Calc = VBS.Calculations;
     const items = currentBill ? currentBill.items : [];
-    const grandPaise = Calc.calculateGrandTotalPaise(items);
+    const expenses = currentBill && Array.isArray(currentBill.expenses) ? currentBill.expenses : [];
+    const itemsPaise = Calc.calculateGrandTotalPaise(items);
+    const expensesPaise = Calc.calculateExpensesTotalPaise(expenses);
+    const grandPaise = itemsPaise + expensesPaise;
 
     const totalEl = document.getElementById('billing-grand-total');
     const countBadge = document.getElementById('billing-item-count-badge');
     const breakdownEl = document.getElementById('billing-summary-breakdown');
+    const subtotalEl = document.getElementById('billing-subtotal-breakdown');
 
     if (totalEl) totalEl.textContent = Calc.formatPaise(grandPaise);
     if (countBadge) countBadge.textContent = items.length + (items.length === 1 ? ' Item' : ' Items');
@@ -482,7 +616,18 @@
         else if (it.type === 'quantity') qtyCount += 1;
         else if (it.type === 'direct') dirCount += 1;
       });
-      breakdownEl.textContent = kgCount + ' KG • ' + qtyCount + ' Quantity • ' + dirCount + ' Direct';
+      const expPart = expenses.length > 0 ? ' • ' + expenses.length + ' Expense' + (expenses.length === 1 ? '' : 's') : '';
+      breakdownEl.textContent = kgCount + ' KG • ' + qtyCount + ' Quantity • ' + dirCount + ' Direct' + expPart;
+    }
+
+    if (subtotalEl) {
+      if (expensesPaise > 0) {
+        subtotalEl.textContent = 'Items: ' + Calc.formatPaise(itemsPaise) + ' + Other Expenses: ' + Calc.formatPaise(expensesPaise);
+        subtotalEl.classList.remove('d-none');
+      } else {
+        subtotalEl.textContent = '';
+        subtotalEl.classList.add('d-none');
+      }
     }
   }
 
@@ -534,6 +679,8 @@
     document.getElementById('edit-item-index').value = String(idx);
     document.getElementById('edit-item-type').value = item.type;
     document.getElementById('edit-item-name').value = item.name || '';
+    const hsnEl = document.getElementById('edit-item-hsn');
+    if (hsnEl) hsnEl.value = item.hsn || '';
     document.getElementById('edit-item-kg').value = item.kg !== undefined ? item.kg : '';
     document.getElementById('edit-item-kg-rate').value = item.type === 'kg' && item.rate !== undefined ? item.rate : '';
     document.getElementById('edit-item-qty').value = item.quantity !== undefined ? item.quantity : '';
@@ -557,10 +704,13 @@
   function buildEditedItemFromModal() {
     const type = document.getElementById('edit-item-type').value;
     const name = document.getElementById('edit-item-name').value.trim();
+    const hsnEl = document.getElementById('edit-item-hsn');
+    const hsn = hsnEl ? hsnEl.value.trim() : '';
     if (type === 'kg') {
       return {
         type: 'kg',
         name: name,
+        hsn: hsn,
         kg: document.getElementById('edit-item-kg').value,
         rate: document.getElementById('edit-item-kg-rate').value
       };
@@ -569,6 +719,7 @@
       return {
         type: 'quantity',
         name: name,
+        hsn: hsn,
         quantity: document.getElementById('edit-item-qty').value,
         unit: document.getElementById('edit-item-unit').value.trim(),
         rate: document.getElementById('edit-item-qty-rate').value
@@ -577,6 +728,7 @@
     return {
       type: 'direct',
       name: name,
+      hsn: hsn,
       directAmount: document.getElementById('edit-item-direct').value
     };
   }
@@ -640,9 +792,19 @@
     const now = new Date().toISOString();
 
     ensureNumberReserved();
+    readDispatchMetaIntoState();
 
     const bills = VBS.Storage.getBills();
-    const grandTotalPaise = Calc.calculateGrandTotalPaise(currentBill.items);
+    const cleanedExpenses = (currentBill.expenses || []).map(function (ex) {
+      const amtPaise = Calc.toFixedInt(ex.amount, 2);
+      return {
+        id: ex.id || VBS.Storage.generateId('exp'),
+        name: String(ex.name || '').trim(),
+        amount: ex.amount,
+        amountPaise: amtPaise !== null ? amtPaise : 0
+      };
+    });
+    const grandTotalPaise = Calc.calculateGrandTotalPaise(currentBill.items, cleanedExpenses);
 
     const record = {
       id: currentBill.id || VBS.Storage.generateId('bill'),
@@ -651,12 +813,14 @@
       customerId: currentBill.customerId,
       customerName: currentBill.customerName,
       status: targetStatus,
+      meta: Object.assign({}, currentBill.meta || {}),
       items: currentBill.items.map(function (it) {
         return Object.assign({}, it, {
           name: String(it.name || '').trim(),
           amountPaise: Calc.calculateItemAmountPaise(it)
         });
       }),
+      expenses: cleanedExpenses,
       grandTotalPaise: grandTotalPaise,
       revisions: Array.isArray(currentBill.revisions) ? currentBill.revisions.slice() : [],
       revisionCount: currentBill.revisionCount || 0,
@@ -725,9 +889,10 @@
 
   function handlePreviewBill() {
     if (!currentBill) return;
+    readDispatchMetaIntoState();
     const Calc = VBS.Calculations;
     const snapshot = Object.assign({}, currentBill, {
-      grandTotalPaise: Calc.calculateGrandTotalPaise(currentBill.items)
+      grandTotalPaise: Calc.calculateGrandTotalPaise(currentBill.items, currentBill.expenses)
     });
     VBS.BillTemplate.openPreview(snapshot, {
       backLabel: 'Back to Editing'
@@ -736,9 +901,10 @@
 
   function handleShareBill(event) {
     if (!currentBill) return;
+    readDispatchMetaIntoState();
     const Calc = VBS.Calculations;
     const snapshot = Object.assign({}, currentBill, {
-      grandTotalPaise: Calc.calculateGrandTotalPaise(currentBill.items)
+      grandTotalPaise: Calc.calculateGrandTotalPaise(currentBill.items, currentBill.expenses)
     });
     VBS.BillTemplate.shareBillPdf(snapshot, event ? event.currentTarget : null);
   }
@@ -781,7 +947,8 @@
     if (!currentBill) return;
 
     const isRevising = Boolean(originalFinalizedSnapshot);
-    const hasData = Boolean(currentBill.id || currentBill.customerId || currentBill.items.length > 0);
+    const hasExpenses = Array.isArray(currentBill.expenses) && currentBill.expenses.length > 0;
+    const hasData = Boolean(currentBill.id || currentBill.customerId || currentBill.items.length > 0 || hasExpenses);
 
     if (!hasData) {
       startNewBill();
@@ -983,6 +1150,56 @@
             renderItemsTable();
             clearValidationAlert();
           }
+        }
+      });
+    }
+
+    // Other Expenses quick buttons & inline editing
+    const btnAddTravelling = document.getElementById('btn-add-travelling-expense');
+    if (btnAddTravelling) {
+      btnAddTravelling.addEventListener('click', function () {
+        addExpenseRow('Travelling Expenses');
+      });
+    }
+    const btnAddExpense = document.getElementById('btn-add-other-expense');
+    if (btnAddExpense) {
+      btnAddExpense.addEventListener('click', function () {
+        addExpenseRow('');
+      });
+    }
+    const expensesListEl = document.getElementById('billing-expenses-list');
+    if (expensesListEl) {
+      expensesListEl.addEventListener('keydown', function (e) {
+        if (e.target.type === 'number') blockNegativeKeydown(e);
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
+      });
+      expensesListEl.addEventListener('input', function (e) {
+        if (!currentBill || !Array.isArray(currentBill.expenses)) return;
+        const target = e.target;
+        const idxAttr = target.getAttribute('data-exp-idx');
+        if (idxAttr === null) return;
+        const idx = parseInt(idxAttr, 10);
+        const exp = currentBill.expenses[idx];
+        if (!exp) return;
+
+        if (target.type === 'number' && String(target.value).trim().startsWith('-')) {
+          target.value = String(target.value).replace(/-/g, '');
+        }
+        if (target.classList.contains('exp-inline-name')) {
+          exp.name = target.value;
+        } else if (target.classList.contains('exp-inline-amount')) {
+          exp.amount = target.value;
+        }
+        updateTotalsSummary();
+      });
+      expensesListEl.addEventListener('click', function (e) {
+        const btnRemove = e.target.closest('.btn-exp-remove');
+        if (!btnRemove || !currentBill || !Array.isArray(currentBill.expenses)) return;
+        const idx = parseInt(btnRemove.getAttribute('data-exp-idx'), 10);
+        if (currentBill.expenses[idx]) {
+          currentBill.expenses.splice(idx, 1);
+          renderExpensesList();
+          clearValidationAlert();
         }
       });
     }

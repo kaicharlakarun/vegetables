@@ -109,6 +109,7 @@
     const contactEl = document.getElementById('cust-contact');
     const phoneEl = document.getElementById('cust-phone');
     const addressEl = document.getElementById('cust-address');
+    const gstinEl = document.getElementById('cust-gstin');
     const notesEl = document.getElementById('cust-notes');
     const errEl = document.getElementById('cust-form-error');
 
@@ -122,6 +123,7 @@
       contactEl.value = customerToEdit.contactPerson || '';
       phoneEl.value = customerToEdit.phone || '';
       addressEl.value = customerToEdit.address || '';
+      if (gstinEl) gstinEl.value = customerToEdit.gstin || '';
       notesEl.value = customerToEdit.notes || '';
     } else {
       titleEl.textContent = 'Add Customer';
@@ -130,6 +132,7 @@
       contactEl.value = '';
       phoneEl.value = '';
       addressEl.value = '';
+      if (gstinEl) gstinEl.value = '';
       notesEl.value = '';
     }
 
@@ -145,6 +148,8 @@
     const contactPerson = document.getElementById('cust-contact').value.trim();
     const phone = document.getElementById('cust-phone').value.trim();
     const address = document.getElementById('cust-address').value.trim();
+    const gstinEl = document.getElementById('cust-gstin');
+    const gstin = gstinEl ? gstinEl.value.trim() : '';
     const notes = document.getElementById('cust-notes').value.trim();
     const errEl = document.getElementById('cust-form-error');
 
@@ -176,6 +181,7 @@
           contactPerson: contactPerson,
           phone: phone,
           address: address,
+          gstin: gstin,
           notes: notes,
           updatedAt: now
         });
@@ -188,6 +194,7 @@
         contactPerson: contactPerson,
         phone: phone,
         address: address,
+        gstin: gstin,
         notes: notes,
         active: true,
         createdAt: now,

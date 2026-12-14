@@ -62,7 +62,15 @@
       phone: '9491841791, 9182574191',
       address: 'బొడ్డవర గ్రామం, ఎస్.కోట మండలం, విజయనగరం జిల్లా',
       logoDataUrl: '',
+      billFormat: 'bill_of_supply',
       defaultBillTitle: h.billTitle,
+      billOfSupplyTitle: 'Bill of Supply',
+      companyGstin: '',
+      stateName: 'Andhra Pradesh',
+      stateCode: '37',
+      placeOfSupply: 'Andhra Pradesh',
+      declarationText: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+      footerNote: 'This is a Computer Generated Invoice',
       defaultLanguage: 'telugu',
       billPrefix: 'VS',
       paperSize: 'A4',
@@ -223,7 +231,15 @@
       phone: typeof src.phone === 'string' ? src.phone : def.phone,
       address: typeof src.address === 'string' ? src.address : def.address,
       logoDataUrl: typeof src.logoDataUrl === 'string' ? src.logoDataUrl : def.logoDataUrl,
+      billFormat: ['bill_of_supply', 'telugu_cash_bill'].indexOf(src.billFormat) !== -1 ? src.billFormat : def.billFormat,
       defaultBillTitle: typeof src.defaultBillTitle === 'string' ? src.defaultBillTitle : def.defaultBillTitle,
+      billOfSupplyTitle: typeof src.billOfSupplyTitle === 'string' && src.billOfSupplyTitle.trim() ? src.billOfSupplyTitle : def.billOfSupplyTitle,
+      companyGstin: typeof src.companyGstin === 'string' ? src.companyGstin : def.companyGstin,
+      stateName: typeof src.stateName === 'string' && src.stateName.trim() ? src.stateName : def.stateName,
+      stateCode: typeof src.stateCode === 'string' && src.stateCode.trim() ? src.stateCode : def.stateCode,
+      placeOfSupply: typeof src.placeOfSupply === 'string' && src.placeOfSupply.trim() ? src.placeOfSupply : def.placeOfSupply,
+      declarationText: typeof src.declarationText === 'string' && src.declarationText.trim() ? src.declarationText : def.declarationText,
+      footerNote: typeof src.footerNote === 'string' ? src.footerNote : def.footerNote,
       defaultLanguage: ['telugu', 'bilingual', 'english'].indexOf(src.defaultLanguage) !== -1 ? src.defaultLanguage : def.defaultLanguage,
       billPrefix: typeof src.billPrefix === 'string' && src.billPrefix.trim() ? src.billPrefix.trim() : def.billPrefix,
       paperSize: typeof src.paperSize === 'string' ? src.paperSize : def.paperSize,
@@ -489,14 +505,24 @@
         return it.name + ' (Direct = ' + amt + ')';
       }).join('; ');
 
-      const totalStr = Calc.formatPaise(bill.grandTotalPaise || Calc.calculateGrandTotalPaise(bill.items), { noSymbol: true });
+      const expensesSummary = (bill.expenses || []).map(function (ex) {
+        const amtPaise = Calc.toFixedInt(ex.amount, 2);
+        const amt = Calc.formatPaise(amtPaise !== null ? amtPaise : 0, { noSymbol: true });
+        return (ex.name || 'Other Expense') + ' (' + amt + ')';
+      }).join('; ');
+      const fullSummary = expensesSummary ? (itemsSummary ? itemsSummary + '; ' + expensesSummary : expensesSummary) : itemsSummary;
+
+      const totalStr = Calc.formatPaise(
+        typeof bill.grandTotalPaise === 'number' ? bill.grandTotalPaise : Calc.calculateGrandTotalPaise(bill.items, bill.expenses),
+        { noSymbol: true }
+      );
       rows.push([
         bill.billNumber,
         Calc.formatDateDisplay(bill.date, false),
         bill.status || 'finalized',
         bill.customerName || '',
         (bill.items || []).length,
-        itemsSummary,
+        fullSummary,
         totalStr
       ].map(csvCell).join(','));
     });

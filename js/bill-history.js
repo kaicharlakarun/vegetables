@@ -92,7 +92,7 @@
 
     let totalPaise = 0;
     filtered.forEach(function (b) {
-      totalPaise += (typeof b.grandTotalPaise === 'number' ? b.grandTotalPaise : Calc.calculateGrandTotalPaise(b.items));
+      totalPaise += (typeof b.grandTotalPaise === 'number' ? b.grandTotalPaise : Calc.calculateGrandTotalPaise(b.items, b.expenses));
     });
 
     if (summaryEl) {
@@ -113,7 +113,7 @@
     filtered.forEach(function (bill) {
       const amountPaise = typeof bill.grandTotalPaise === 'number'
         ? bill.grandTotalPaise
-        : Calc.calculateGrandTotalPaise(bill.items);
+        : Calc.calculateGrandTotalPaise(bill.items, bill.expenses);
       const itemCount = Array.isArray(bill.items) ? bill.items.length : 0;
       const isDraft = bill.status === 'draft';
 

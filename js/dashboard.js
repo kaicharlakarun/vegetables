@@ -19,12 +19,12 @@
 
     let todaySalesPaise = 0;
     todaysBills.forEach(function (b) {
-      todaySalesPaise += (typeof b.grandTotalPaise === 'number' ? b.grandTotalPaise : Calc.calculateGrandTotalPaise(b.items));
+      todaySalesPaise += (typeof b.grandTotalPaise === 'number' ? b.grandTotalPaise : Calc.calculateGrandTotalPaise(b.items, b.expenses));
     });
 
     let totalBilledPaise = 0;
     finalizedBills.forEach(function (b) {
-      totalBilledPaise += (typeof b.grandTotalPaise === 'number' ? b.grandTotalPaise : Calc.calculateGrandTotalPaise(b.items));
+      totalBilledPaise += (typeof b.grandTotalPaise === 'number' ? b.grandTotalPaise : Calc.calculateGrandTotalPaise(b.items, b.expenses));
     });
 
     document.getElementById('kpi-total-bills').textContent = String(finalizedBills.length);
@@ -85,7 +85,7 @@
     sorted.forEach(function (bill) {
       const amountPaise = typeof bill.grandTotalPaise === 'number'
         ? bill.grandTotalPaise
-        : Calc.calculateGrandTotalPaise(bill.items);
+        : Calc.calculateGrandTotalPaise(bill.items, bill.expenses);
 
       let badge = '<span class="status-badge status-finalized">Finalized</span>';
       if (bill.status === 'draft') badge = '<span class="status-badge status-draft">Draft</span>';

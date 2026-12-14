@@ -96,15 +96,34 @@
   }
 
   /**
-   * Calculate grand total in integer paise across all items.
-   * No tax, discount, or extra fees are added automatically.
+   * Calculate total of optional extra expenses (e.g., Travelling Expenses) in integer paise.
    */
-  function calculateGrandTotalPaise(items) {
-    if (!Array.isArray(items)) return 0;
+  function calculateExpensesTotalPaise(expenses) {
+    if (!Array.isArray(expenses)) return 0;
     let total = 0;
-    for (let i = 0; i < items.length; i += 1) {
-      total += calculateItemAmountPaise(items[i]);
+    for (let i = 0; i < expenses.length; i += 1) {
+      const exp = expenses[i];
+      if (!exp || typeof exp !== 'object') continue;
+      const amtPaise = toFixedInt(exp.amount, 2);
+      if (amtPaise !== null) {
+        total += amtPaise;
+      }
     }
+    return total;
+  }
+
+  /**
+   * Calculate grand total in integer paise across all items and optional expenses.
+   * No tax, discount, or extra fees are added automatically unless entered by user.
+   */
+  function calculateGrandTotalPaise(items, expenses) {
+    let total = 0;
+    if (Array.isArray(items)) {
+      for (let i = 0; i < items.length; i += 1) {
+        total += calculateItemAmountPaise(items[i]);
+      }
+    }
+    total += calculateExpensesTotalPaise(expenses);
     return total;
   }
 
@@ -198,6 +217,44 @@
   }
 
   /**
+   * Format YYYY-MM-DD into Tally style DD-MMM-YY (e.g., 26-Oct-26).
+   */
+  function formatDateShortMonth(isoDate) {
+    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const parts = isoDate.split('-');
+    const yearShort = parts[0].slice(-2);
+    const monthIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+    return parts[2] + '-' + months[monthIdx] + '-' + yearShort;
+  }
+
+  /**
+   * Format KG number with fixed 3 decimal places (e.g., 15.000) for Tally Bill of Supply.
+   */
+  function formatFixedKg(value) {
+    const milli = toFixedInt(value, 3);
+    if (milli === null) return '0.000';
+    const whole = Math.floor(milli / 1000);
+    const frac = milli % 1000;
+    return whole + '.' + String(frac).padStart(3, '0');
+  }
+
+  /**
+   * Sum total KG weight in milli-kg across all KG-based items.
+   */
+  function calculateTotalKgMilli(items) {
+    if (!Array.isArray(items)) return 0;
+    let totalMilli = 0;
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i] && items[i].type === 'kg') {
+        const m = toFixedInt(items[i].kg, 3);
+        if (m !== null) totalMilli += m;
+      }
+    }
+    return totalMilli;
+  }
+
+  /**
    * Validate a single bill item.
    * If isDraft is true, allows zero values (as long as not negative).
    * If isDraft is false (finalizing), requires valid name and strictly positive values.
@@ -277,6 +334,18 @@
       });
     }
 
+    if (Array.isArray(bill.expenses)) {
+      bill.expenses.forEach(function (exp, idx) {
+        const expName = String((exp && exp.name) || '').trim();
+        const expAmt = parseNonNegativeNumber(exp && exp.amount);
+        if (!expName) {
+          errors.push('Other Expense ' + (idx + 1) + ': Expense description is required (or remove the row).');
+        } else if (expAmt === null || expAmt <= 0) {
+          errors.push('Other Expense "' + expName + '": Amount must be greater than 0 (or remove the row).');
+        }
+      });
+    }
+
     return {
       valid: errors.length === 0,
       errors: errors,
@@ -285,12 +354,13 @@
   }
 
   /**
-   * Convert integer paise to Indian English words (for optional bill footer).
+   * Convert integer paise to Indian English words (for bill footer).
    */
-  function amountToWordsINR(paise) {
+  function amountToWordsINR(paise, currencyPrefix) {
     const safePaise = Math.max(0, Math.round(Number(paise) || 0));
     const rupees = Math.floor(safePaise / 100);
     const remPaise = safePaise % 100;
+    const prefix = currencyPrefix || 'Rupees';
 
     const ones = [
       '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -325,7 +395,7 @@
       return out.trim();
     }
 
-    let result = 'Rupees ' + convertWhole(rupees);
+    let result = prefix + ' ' + convertWhole(rupees);
     if (remPaise > 0) {
       result += ' and ' + twoDigits(remPaise) + ' Paise';
     }
@@ -337,14 +407,18 @@
     toFixedInt: toFixedInt,
     parseNonNegativeNumber: parseNonNegativeNumber,
     calculateItemAmountPaise: calculateItemAmountPaise,
+    calculateExpensesTotalPaise: calculateExpensesTotalPaise,
     calculateGrandTotalPaise: calculateGrandTotalPaise,
+    calculateTotalKgMilli: calculateTotalKgMilli,
     formatIndianInteger: formatIndianInteger,
     formatPaise: formatPaise,
     formatRate: formatRate,
     formatQtyNumber: formatQtyNumber,
+    formatFixedKg: formatFixedKg,
     formatBillNumber: formatBillNumber,
     getTodayISO: getTodayISO,
     formatDateDisplay: formatDateDisplay,
+    formatDateShortMonth: formatDateShortMonth,
     validateItem: validateItem,
     validateBillForFinalize: validateBillForFinalize,
     amountToWordsINR: amountToWordsINR
