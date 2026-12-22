@@ -351,7 +351,8 @@
   /**
    * Reserve & advance the sequential bill counter permanently so deleted/cancelled drafts never reuse a number.
    */
-  function reserveBillNumber(billNumberToReserve) {
+  function reserveBillNumber(billNumberToReserve, options) {
+    const opts = options || {};
     const settings = getSettings();
     const counter = getCounter();
     const bills = getBills();
@@ -364,8 +365,9 @@
 
     const cleanCustom = billNumberToReserve ? String(billNumberToReserve).trim() : '';
     const cleanPrefix = String(settings.billPrefix || 'VS').trim().replace(/-+$/, '') || 'VS';
+    const allowReservedCustom = Boolean(opts.isCustom && cleanCustom && !existingSet.has(cleanCustom));
 
-    if (cleanCustom && !existingSet.has(cleanCustom) && !reservedSet.has(cleanCustom)) {
+    if (cleanCustom && !existingSet.has(cleanCustom) && (!reservedSet.has(cleanCustom) || allowReservedCustom)) {
       candidate = cleanCustom;
       const prefixEscaped = cleanPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const prefixRegex = new RegExp('^' + prefixEscaped + '-(\\d+)$', 'i');

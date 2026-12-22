@@ -46,6 +46,7 @@
     return {
       id: null,
       billNumber: peek.billNumber,
+      billNumberCustomized: false,
       numberReserved: false,
       date: Calc.getTodayISO(),
       customerId: customerId,
@@ -75,6 +76,11 @@
     if (!currentBill) return;
     if (!currentBill.numberReserved && currentBill.status !== 'finalized' && currentBill.status !== 'revised') {
       const typed = String(currentBill.billNumber || '').trim();
+      if (currentBill.billNumberCustomized && typed) {
+        currentBill.billNumber = VBS.Storage.reserveBillNumber(typed, { isCustom: true });
+        currentBill.numberReserved = true;
+        return;
+      }
       currentBill.billNumber = VBS.Storage.reserveBillNumber(typed || currentBill.billNumber);
       currentBill.numberReserved = true;
       const billNoEl = document.getElementById('bill-number-input');
@@ -1123,6 +1129,7 @@
       billNoInputEl.addEventListener('input', function () {
         if (!currentBill) return;
         currentBill.billNumber = billNoInputEl.value;
+        currentBill.billNumberCustomized = true;
         clearValidationAlert();
       });
       billNoInputEl.addEventListener('change', function () {
@@ -1130,6 +1137,7 @@
         const trimmed = billNoInputEl.value.trim();
         if (trimmed) {
           currentBill.billNumber = trimmed;
+          currentBill.billNumberCustomized = true;
           billNoInputEl.value = trimmed;
         }
       });

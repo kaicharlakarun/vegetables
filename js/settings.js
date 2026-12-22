@@ -152,9 +152,9 @@
       return;
     }
 
-    // If current unsaved new bill hasn't reserved a number yet, update its previewed number
+    // If current unsaved new bill hasn't reserved or customized a number yet, update its previewed number
     const activeBill = VBS.Billing.getCurrentBill();
-    if (activeBill && !activeBill.numberReserved && activeBill.status === 'new') {
+    if (activeBill && !activeBill.numberReserved && !activeBill.billNumberCustomized && activeBill.status === 'new') {
       VBS.Billing.startNewBill({ customerId: activeBill.customerId });
     }
 

@@ -475,7 +475,7 @@
    ========================================================= */
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 0;
 }
 
 @media print {
@@ -529,12 +529,19 @@
   }
 
   .bill-sheet {
-    width: 100% !important;
-    min-height: 270mm !important;
-    padding: 0 !important;
+    width: 210mm !important;
+    min-height: 288mm !important;
+    padding: 10mm !important;
     margin: 0 !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
     background: #ffffff !important;
+  }
+
+  .bill-sheet.bos-sheet {
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 10mm !important;
   }
 
   .bill-frame-outer {
@@ -952,11 +959,5 @@
   color: #000000;
   margin-top: 1.5mm;
   line-height: 1.2;
-}
-
-@media print {
-  .bos-sheet {
-    padding: 0 !important;
-  }
 }
 
