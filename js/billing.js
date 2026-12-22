@@ -74,10 +74,13 @@
   function ensureNumberReserved() {
     if (!currentBill) return;
     if (!currentBill.numberReserved && currentBill.status !== 'finalized' && currentBill.status !== 'revised') {
-      currentBill.billNumber = VBS.Storage.reserveBillNumber(currentBill.billNumber);
+      const typed = String(currentBill.billNumber || '').trim();
+      currentBill.billNumber = VBS.Storage.reserveBillNumber(typed || currentBill.billNumber);
       currentBill.numberReserved = true;
       const billNoEl = document.getElementById('bill-number-input');
-      if (billNoEl) billNoEl.value = currentBill.billNumber;
+      if (billNoEl && document.activeElement !== billNoEl) {
+        billNoEl.value = currentBill.billNumber;
+      }
     }
   }
 
@@ -791,10 +794,38 @@
     const Calc = VBS.Calculations;
     const now = new Date().toISOString();
 
-    ensureNumberReserved();
-    readDispatchMetaIntoState();
+    const billNoEl = document.getElementById('bill-number-input');
+    const customBillNo = String((billNoEl && billNoEl.value) || currentBill.billNumber || '').trim();
+    if (!customBillNo) {
+      VBS.App.showToast('Bill number cannot be empty.', 'warning');
+      if (billNoEl) billNoEl.focus();
+      return null;
+    }
 
     const bills = VBS.Storage.getBills();
+    const duplicateBill = bills.find(function (b) {
+      return b.id !== currentBill.id &&
+        String(b.billNumber || '').trim().toLowerCase() === customBillNo.toLowerCase();
+    });
+    if (duplicateBill) {
+      VBS.App.showToast('Bill number "' + customBillNo + '" already exists. Please use a unique bill number.', 'warning');
+      if (billNoEl) billNoEl.focus();
+      return null;
+    }
+
+    currentBill.billNumber = customBillNo;
+    ensureNumberReserved();
+    if (currentBill.billNumber !== customBillNo) {
+      // Preserve explicit custom number edited after initial reservation
+      currentBill.billNumber = customBillNo;
+      const counter = VBS.Storage.getCounter();
+      if (counter.reservedNumbers.indexOf(customBillNo) === -1) {
+        counter.reservedNumbers.push(customBillNo);
+        VBS.Storage.saveCounter(counter);
+      }
+    }
+    readDispatchMetaIntoState();
+
     const cleanedExpenses = (currentBill.expenses || []).map(function (ex) {
       const amtPaise = Calc.toFixedInt(ex.amount, 2);
       return {
@@ -808,7 +839,7 @@
 
     const record = {
       id: currentBill.id || VBS.Storage.generateId('bill'),
-      billNumber: currentBill.billNumber,
+      billNumber: customBillNo,
       date: currentBill.date,
       customerId: currentBill.customerId,
       customerName: currentBill.customerName,
@@ -1080,6 +1111,27 @@
         if (qi.type === 'kg') entryKgEl.focus();
         else if (qi.type === 'quantity') entryQtyEl.focus();
         else entryDirectEl.focus();
+      });
+    }
+
+    // Editable Bill Number input
+    const billNoInputEl = document.getElementById('bill-number-input');
+    if (billNoInputEl) {
+      billNoInputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') e.preventDefault();
+      });
+      billNoInputEl.addEventListener('input', function () {
+        if (!currentBill) return;
+        currentBill.billNumber = billNoInputEl.value;
+        clearValidationAlert();
+      });
+      billNoInputEl.addEventListener('change', function () {
+        if (!currentBill) return;
+        const trimmed = billNoInputEl.value.trim();
+        if (trimmed) {
+          currentBill.billNumber = trimmed;
+          billNoInputEl.value = trimmed;
+        }
       });
     }
 

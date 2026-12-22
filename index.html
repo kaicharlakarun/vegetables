@@ -293,10 +293,10 @@
         <div class="app-card p-3 p-md-4 mb-3">
           <div class="row g-3 align-items-end">
             <div class="col-sm-6 col-md-3">
-              <label for="bill-number-input" class="form-label fw-semibold">Bill Number</label>
+              <label for="bill-number-input" class="form-label fw-semibold">Bill Number <small class="text-muted fw-normal">(Editable)</small></label>
               <div class="input-group">
                 <span class="input-group-text bg-light"><i class="bi bi-hash"></i></span>
-                <input type="text" class="form-control fw-bold" id="bill-number-input" readonly>
+                <input type="text" class="form-control fw-bold" id="bill-number-input" placeholder="e.g., VS-001">
               </div>
             </div>
             <div class="col-sm-6 col-md-3">
@@ -926,6 +926,14 @@
                 </div>
 
                 <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="set-show-stamp">
+                  <label class="form-check-label small" for="set-show-stamp">Include <strong>Company Stamp</strong> on every invoice</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="set-show-signature">
+                  <label class="form-check-label small" for="set-show-signature">Include <strong>Authorised Signature</strong> on every invoice</label>
+                </div>
+                <div class="form-check mb-2">
                   <input class="form-check-input" type="checkbox" id="set-show-rupees-paise">
                   <label class="form-check-label small" for="set-show-rupees-paise">Show <strong>రూ॥ / పై॥</strong>
                     sub-header inside Amount column (matches paper pad)</label>
@@ -1318,6 +1326,7 @@
   <!-- Application Scripts (Classic order for zero-CORS file:// compatibility) -->
   <script src="js/calculations.js" defer></script>
   <script src="js/storage.js" defer></script>
+  <script src="js/bill-assets.js" defer></script>
   <script src="js/bill-template.js" defer></script>
   <script src="js/customers.js" defer></script>
   <script src="js/billing.js" defer></script>

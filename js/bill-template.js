@@ -13,6 +13,39 @@
   let activePreviewBill = null;
   let onPreviewCloseCallback = null;
 
+  function resolveStampSrc(settings) {
+    if (settings && settings.showStamp === false) return '';
+    return (VBS.DefaultAssets && VBS.DefaultAssets.stampDataUrl) || 'assets/images/stamp.png';
+  }
+
+  function resolveSignatureSrc(settings) {
+    if (settings && settings.showSignature === false) return '';
+    return (VBS.DefaultAssets && VBS.DefaultAssets.signatureDataUrl) || 'assets/images/signature.png';
+  }
+
+  function buildStampAndSignatureHtml(settings, mode) {
+    const Calc = VBS.Calculations;
+    const stampSrc = resolveStampSrc(settings);
+    const sigSrc = resolveSignatureSrc(settings);
+    if (!stampSrc && !sigSrc) return '';
+
+    if (mode === 'telugu') {
+      return (
+        '<div class="bill-sign-media">' +
+          (stampSrc ? '<img src="' + Calc.escapeHtml(stampSrc) + '" alt="Company Stamp" class="bill-stamp-img">' : '') +
+          (sigSrc ? '<img src="' + Calc.escapeHtml(sigSrc) + '" alt="Authorised Signature" class="bill-sig-img">' : '') +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div class="bos-sign-media">' +
+        (stampSrc ? '<img src="' + Calc.escapeHtml(stampSrc) + '" alt="Company Stamp" class="bos-stamp-img">' : '') +
+        (sigSrc ? '<img src="' + Calc.escapeHtml(sigSrc) + '" alt="Authorised Signature" class="bos-sig-img">' : '') +
+      '</div>'
+    );
+  }
+
   function formatRowSl(num) {
     return String(num).padStart(2, '0') + '.';
   }
@@ -236,7 +269,10 @@
             '</div>' +
             '<div class="bill-footer-area">' +
               wordsHtml +
-              '<div class="bill-signature-area">' + Calc.escapeHtml(h.signatureLabel) + '</div>' +
+              '<div class="bill-signature-area">' +
+                buildStampAndSignatureHtml(settings, 'telugu') +
+                '<div>' + Calc.escapeHtml(h.signatureLabel) + '</div>' +
+              '</div>' +
             '</div>' +
             revisionFootHtml +
           '</div>' +
@@ -424,7 +460,7 @@
     }
 
     const expRowCount = isLastPage ? expenses.length : 0;
-    const baseTableSpaceMm = isFirstPage ? 112 : 168;
+    const baseTableSpaceMm = isFirstPage ? 105 : 160;
     const spacerHeightMm = Math.max(8, Math.round((baseTableSpaceMm - (pageItems.length + expRowCount) * 5.6) * 10) / 10);
     const spacerRowHtml =
       '<tr class="bos-spacer-row">' +
@@ -490,7 +526,8 @@
           '<div class="bos-sign-col">' +
             '<div class="bos-sign-box">' +
               '<div class="bos-sign-for">' + (businessName ? 'for ' + businessName : '') + '</div>' +
-              '<div>Authorised Signatory</div>' +
+              buildStampAndSignatureHtml(settings, 'bos') +
+              '<div class="bos-sign-label">Authorised Signatory</div>' +
             '</div>' +
           '</div>' +
         '</div>'

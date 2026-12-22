@@ -429,11 +429,38 @@
 }
 
 .bill-signature-area {
-  min-width: 34mm;
+  min-width: 44mm;
   text-align: right;
   font-weight: 600;
   font-size: 10.5pt;
   padding-right: 2mm;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.bill-sign-media {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 2mm;
+  min-height: 18mm;
+  margin-bottom: 0.8mm;
+}
+
+.bill-stamp-img {
+  width: 18mm;
+  height: 18mm;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+.bill-sig-img {
+  height: 10.5mm;
+  max-width: 26mm;
+  object-fit: contain;
 }
 
 .bill-revision-foot {
@@ -839,7 +866,7 @@
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  min-height: 24mm;
+  min-height: 28mm;
 }
 
 .bos-decl-col {
@@ -879,8 +906,8 @@
 .bos-sign-box {
   border-top: 1px solid #000000;
   border-left: 1px solid #000000;
-  height: 17mm;
-  padding: 1.2mm 2mm;
+  min-height: 25mm;
+  padding: 1.2mm 2mm 1mm;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -890,6 +917,33 @@
 
 .bos-sign-for {
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.bos-sign-media {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2.5mm;
+  padding: 0.6mm 0;
+  min-height: 16mm;
+}
+
+.bos-stamp-img {
+  width: 18mm;
+  height: 18mm;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+.bos-sig-img {
+  height: 10.5mm;
+  max-width: 28mm;
+  object-fit: contain;
+}
+
+.bos-sign-label {
+  line-height: 1.2;
 }
 
 .bos-computer-note {

@@ -77,6 +77,8 @@
       showRupeesPaise: true,
       padMinimum15Rows: true,
       showAmountInWords: false,
+      showStamp: true,
+      showSignature: true,
       headings: {
         dateLabel: h.dateLabel,
         sriLabel: h.sriLabel,
@@ -246,6 +248,8 @@
       showRupeesPaise: typeof src.showRupeesPaise === 'boolean' ? src.showRupeesPaise : def.showRupeesPaise,
       padMinimum15Rows: typeof src.padMinimum15Rows === 'boolean' ? src.padMinimum15Rows : def.padMinimum15Rows,
       showAmountInWords: typeof src.showAmountInWords === 'boolean' ? src.showAmountInWords : def.showAmountInWords,
+      showStamp: typeof src.showStamp === 'boolean' ? src.showStamp : def.showStamp,
+      showSignature: typeof src.showSignature === 'boolean' ? src.showSignature : def.showSignature,
       headings: {
         dateLabel: typeof hSrc.dateLabel === 'string' && hSrc.dateLabel.trim() ? hSrc.dateLabel : def.headings.dateLabel,
         sriLabel: typeof hSrc.sriLabel === 'string' && hSrc.sriLabel.trim() ? hSrc.sriLabel : def.headings.sriLabel,
@@ -356,14 +360,21 @@
 
     let seq = counter.nextNumber;
     let candidate = VBS.Calculations.formatBillNumber(settings.billPrefix, seq);
+    let advanceNext = false;
 
-    if (billNumberToReserve && !existingSet.has(billNumberToReserve) && !reservedSet.has(billNumberToReserve)) {
-      candidate = billNumberToReserve;
-      const match = String(billNumberToReserve).match(/(\d+)$/);
+    const cleanCustom = billNumberToReserve ? String(billNumberToReserve).trim() : '';
+    const cleanPrefix = String(settings.billPrefix || 'VS').trim().replace(/-+$/, '') || 'VS';
+
+    if (cleanCustom && !existingSet.has(cleanCustom) && !reservedSet.has(cleanCustom)) {
+      candidate = cleanCustom;
+      const prefixEscaped = cleanPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const prefixRegex = new RegExp('^' + prefixEscaped + '-(\\d+)$', 'i');
+      const match = cleanCustom.match(prefixRegex);
       if (match) {
         const parsedSeq = parseInt(match[1], 10);
         if (parsedSeq >= seq) {
           seq = parsedSeq;
+          advanceNext = true;
         }
       }
     } else {
@@ -371,11 +382,12 @@
         seq += 1;
         candidate = VBS.Calculations.formatBillNumber(settings.billPrefix, seq);
       }
+      advanceNext = true;
     }
 
     reservedSet.add(candidate);
     saveCounter({
-      nextNumber: seq + 1,
+      nextNumber: advanceNext ? seq + 1 : counter.nextNumber,
       reservedNumbers: Array.from(reservedSet)
     });
     return candidate;

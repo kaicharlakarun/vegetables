@@ -314,6 +314,10 @@
     const errors = [];
     const invalidItemIndices = [];
 
+    if (!String(bill.billNumber || '').trim()) {
+      errors.push('Bill number is required.');
+    }
+
     if (!bill.customerId || !String(bill.customerName || '').trim()) {
       errors.push('Please select a customer / institution.');
     }

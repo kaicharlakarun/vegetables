@@ -52,6 +52,10 @@
     document.getElementById('set-show-rupees-paise').checked = Boolean(settings.showRupeesPaise);
     document.getElementById('set-pad-rows').checked = Boolean(settings.padMinimum15Rows);
     document.getElementById('set-show-words').checked = Boolean(settings.showAmountInWords);
+    const stampChk = document.getElementById('set-show-stamp');
+    if (stampChk) stampChk.checked = settings.showStamp !== false;
+    const sigChk = document.getElementById('set-show-signature');
+    if (sigChk) sigChk.checked = settings.showSignature !== false;
 
     stagedLogoDataUrl = settings.logoDataUrl || '';
     updateLogoPreviewUi();
@@ -117,6 +121,8 @@
       showRupeesPaise: document.getElementById('set-show-rupees-paise').checked,
       padMinimum15Rows: document.getElementById('set-pad-rows').checked,
       showAmountInWords: document.getElementById('set-show-words').checked,
+      showStamp: document.getElementById('set-show-stamp') ? document.getElementById('set-show-stamp').checked : true,
+      showSignature: document.getElementById('set-show-signature') ? document.getElementById('set-show-signature').checked : true,
       headings: {
         dateLabel: preset.dateLabel,
         sriLabel: preset.sriLabel,
