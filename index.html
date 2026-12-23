@@ -511,15 +511,15 @@
             </p>
           </div>
 
-          <!-- Optional Other Expenses (Travelling, Loading, etc.) -->
+          <!-- Optional Other Expenses (Transport Charges, Loading, etc.) -->
           <div class="billing-expenses-section" id="billing-expenses-section">
             <div class="billing-expenses-header">
               <div class="small fw-semibold text-secondary">
-                <i class="bi bi-truck me-1 text-success"></i> Other Expenses <span class="text-muted fw-normal">(Optional — e.g., Travelling Expenses)</span>
+                <i class="bi bi-truck me-1 text-success"></i> Other Expenses <span class="text-muted fw-normal">(Optional — e.g., Transport Charges)</span>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-outline-success" id="btn-add-travelling-expense">
-                  <i class="bi bi-plus-lg me-1"></i> Travelling Expenses
+                  <i class="bi bi-plus-lg me-1"></i> Transport Charges
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-other-expense">
                   <i class="bi bi-plus-lg me-1"></i> Add Expense
@@ -834,7 +834,7 @@
                   <div class="col-12">
                     <label for="set-bill-format" class="form-label fw-semibold">Bill / PDF Format</label>
                     <select class="form-select" id="set-bill-format">
-                      <option value="bill_of_supply">Bill of Supply (Reference PDF Format)</option>
+                      <option value="bill_of_supply">Cash Bill (Standard Box Format)</option>
                       <option value="telugu_cash_bill">Traditional Telugu Cash Bill Pad</option>
                     </select>
                   </div>
@@ -857,15 +857,15 @@
                 </div>
 
                 <hr class="my-3">
-                <h3 class="h6 fw-semibold mb-2">Bill of Supply Details</h3>
+                <h3 class="h6 fw-semibold mb-2">Cash Bill Details</h3>
                 <div class="row g-2 mb-3">
                   <div class="col-sm-6">
                     <label for="set-bos-title" class="form-label small mb-1">Document Title</label>
-                    <input type="text" class="form-control form-control-sm" id="set-bos-title" placeholder="Bill of Supply">
+                    <input type="text" class="form-control form-control-sm" id="set-bos-title" placeholder="Cash Bill">
                   </div>
                   <div class="col-sm-6">
                     <label for="set-company-gstin" class="form-label small mb-1">Company's GSTIN/UIN</label>
-                    <input type="text" class="form-control form-control-sm" id="set-company-gstin" placeholder="Optional (e.g., 37AAEAT0114D1Z1)">
+                    <input type="text" class="form-control form-control-sm" id="set-company-gstin" placeholder="Optional">
                   </div>
                   <div class="col-sm-5">
                     <label for="set-state-name" class="form-label small mb-1">State Name</label>
@@ -885,7 +885,7 @@
                   </div>
                   <div class="col-12">
                     <label for="set-footer-note" class="form-label small mb-1">Bottom Footer Note</label>
-                    <input type="text" class="form-control form-control-sm" id="set-footer-note" placeholder="This is a Computer Generated Invoice">
+                    <input type="text" class="form-control form-control-sm" id="set-footer-note" placeholder="Optional footer note">
                   </div>
                 </div>
 
@@ -1140,8 +1140,7 @@
   </datalist>
 
   <datalist id="expense-suggestions">
-    <option value="Travelling Expenses">
-    <option value="Auto / Transport Charges">
+    <option value="Transport Charges">
     <option value="Lorry Freight">
     <option value="Loading / Unloading">
     <option value="Hamali Charges">

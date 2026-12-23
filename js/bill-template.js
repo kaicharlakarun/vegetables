@@ -14,12 +14,12 @@
   let onPreviewCloseCallback = null;
 
   function resolveStampSrc(settings) {
-    if (settings && settings.showStamp === false) return '';
+    if (!settings || settings.showStamp !== true) return '';
     return (VBS.DefaultAssets && VBS.DefaultAssets.stampDataUrl) || 'assets/images/stamp.png';
   }
 
   function resolveSignatureSrc(settings) {
-    if (settings && settings.showSignature === false) return '';
+    if (!settings || settings.showSignature !== true) return '';
     return (VBS.DefaultAssets && VBS.DefaultAssets.signatureDataUrl) || 'assets/images/signature.png';
   }
 
@@ -333,10 +333,7 @@
     const grandTotalDecimals = Calc.formatPaise(grandTotalPaise, { noSymbol: true, alwaysDecimals: true });
     const grandTotalWithSymbol = '₹ ' + grandTotalDecimals;
 
-    const totalKgMilli = Calc.calculateTotalKgMilli(bill.items || []);
-    const totalKgStr = totalKgMilli > 0 ? Calc.formatFixedKg(totalKgMilli / 1000) + ' kg' : '';
-
-    const docTitle = Calc.escapeHtml(settings.billOfSupplyTitle || 'Bill of Supply');
+    const docTitle = Calc.escapeHtml(settings.billOfSupplyTitle || 'Cash Bill');
     const billNoText = Calc.escapeHtml(bill.billNumber || '') +
       (bill.status === 'draft' ? ' (DRAFT)' : '') +
       (totalPages > 1 ? ' (' + (pageIndex + 1) + '/' + totalPages + ')' : '');
@@ -358,7 +355,6 @@
     const custAddressHtml = customerObj && customerObj.address && customerObj.address.trim()
       ? '<div class="bos-party-line">' + Calc.escapeHtml(customerObj.address.trim()) + '</div>'
       : '';
-    const custGstin = Calc.escapeHtml((customerObj && customerObj.gstin && customerObj.gstin.trim()) || 'CONSUMER');
     const stateName = Calc.escapeHtml(settings.stateName || 'Andhra Pradesh');
     const stateCode = Calc.escapeHtml(settings.stateCode || '37');
     const stateDisplay = stateCode ? stateName + ', Code : ' + stateCode : stateName;
@@ -379,7 +375,6 @@
               '<div class="bos-party-label">Consignee (Ship to)</div>' +
               '<div class="bos-party-name">' + custName + '</div>' +
               custAddressHtml +
-              '<div class="bos-party-kv"><span class="bos-party-k">GSTIN/UIN</span><span class="bos-party-v">: ' + custGstin + '</span></div>' +
               '<div class="bos-party-kv"><span class="bos-party-k">State Name</span><span class="bos-party-v">: ' + stateDisplay + '</span></div>' +
             '</div>' +
             '<div class="bos-party-box bos-buyer-box">' +
@@ -460,7 +455,7 @@
     }
 
     const expRowCount = isLastPage ? expenses.length : 0;
-    const baseTableSpaceMm = isFirstPage ? 105 : 160;
+    const baseTableSpaceMm = isFirstPage ? 136 : 180;
     const spacerHeightMm = Math.max(8, Math.round((baseTableSpaceMm - (pageItems.length + expRowCount) * 5.6) * 10) / 10);
     const spacerRowHtml =
       '<tr class="bos-spacer-row">' +
@@ -475,7 +470,7 @@
           '<td class="bos-total-label">Total</td>' +
           '<td></td>' +
           '<td></td>' +
-          '<td class="bos-cell-qty">' + totalKgStr + '</td>' +
+          '<td></td>' +
           '<td></td>' +
           '<td></td>' +
           '<td class="bos-cell-amt">' + grandTotalWithSymbol + '</td>' +
@@ -493,27 +488,11 @@
         '<div class="bos-words-box">' +
           '<div class="bos-words-head">' +
             '<span>Amount Chargeable (in words)</span>' +
-            '<i>E. &amp; O.E</i>' +
           '</div>' +
           '<div class="bos-words-val">' + Calc.escapeHtml(Calc.amountToWordsINR(grandTotalPaise, 'INR')) + '</div>' +
         '</div>' +
-        '<table class="bos-tax-table">' +
-          '<tr>' +
-            '<td colspan="7"></td>' +
-            '<td class="bos-tax-val-col">Taxable<br>Value</td>' +
-          '</tr>' +
-          '<tr>' +
-            '<td colspan="7"></td>' +
-            '<td class="bos-tax-val-col">' + grandTotalDecimals + '</td>' +
-          '</tr>' +
-          '<tr>' +
-            '<td colspan="7" style="text-align: right; font-weight: 700; padding-right: 2mm;">Total:</td>' +
-            '<td class="bos-tax-val-col" style="font-weight: 700;">' + grandTotalDecimals + '</td>' +
-          '</tr>' +
-        '</table>' +
         '<div class="bos-bottom-grid">' +
           '<div class="bos-decl-col">' +
-            '<div class="bos-decl-kv"><span class="bos-decl-k">Tax Amount (in words) :</span><span class="bos-decl-v">NIL</span></div>' +
             (settings.companyGstin && settings.companyGstin.trim()
               ? '<div class="bos-decl-kv"><span class="bos-decl-k">Company\'s GSTIN/UIN :</span><span class="bos-decl-v">' + Calc.escapeHtml(settings.companyGstin.trim()) + '</span></div>'
               : '') +
@@ -534,8 +513,8 @@
       )
       : '';
 
-    const footerNoteHtml = isLastPage && settings.footerNote !== ''
-      ? '<div class="bos-computer-note">' + Calc.escapeHtml(settings.footerNote || 'This is a Computer Generated Invoice') + '</div>'
+    const footerNoteHtml = isLastPage && settings.footerNote && settings.footerNote.trim()
+      ? '<div class="bos-computer-note">' + Calc.escapeHtml(settings.footerNote.trim()) + '</div>'
       : '';
 
     return (

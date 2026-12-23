@@ -98,6 +98,7 @@
       ensureNumberReserved();
     }
     syncFormFromState();
+    saveActiveSessionNow();
   }
 
   function loadBillForEditing(billId, mode) {
@@ -152,6 +153,7 @@
     }
 
     syncFormFromState();
+    saveActiveSessionNow('billing');
   }
 
   function refreshCustomerDropdown() {
@@ -373,6 +375,107 @@
     }
   }
 
+  function readEntryBarState() {
+    const nameEl = document.getElementById('entry-name');
+    const kgEl = document.getElementById('entry-kg');
+    const kgRateEl = document.getElementById('entry-kg-rate');
+    const qtyEl = document.getElementById('entry-qty');
+    const unitEl = document.getElementById('entry-unit');
+    const qtyRateEl = document.getElementById('entry-qty-rate');
+    const directEl = document.getElementById('entry-direct-amount');
+    return {
+      type: getSelectedEntryType(),
+      name: nameEl ? nameEl.value : '',
+      kg: kgEl ? kgEl.value : '',
+      kgRate: kgRateEl ? kgRateEl.value : '',
+      qty: qtyEl ? qtyEl.value : '',
+      unit: unitEl ? unitEl.value : '',
+      qtyRate: qtyRateEl ? qtyRateEl.value : '',
+      directAmount: directEl ? directEl.value : ''
+    };
+  }
+
+  function applyEntryBarState(entry) {
+    if (!entry || typeof entry !== 'object') return;
+    if (['kg', 'quantity', 'direct'].indexOf(entry.type) !== -1) {
+      setSelectedEntryType(entry.type);
+    }
+    const map = {
+      'entry-name': entry.name,
+      'entry-kg': entry.kg,
+      'entry-kg-rate': entry.kgRate,
+      'entry-qty': entry.qty,
+      'entry-unit': entry.unit,
+      'entry-qty-rate': entry.qtyRate,
+      'entry-direct-amount': entry.directAmount
+    };
+    Object.keys(map).forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.value = map[id] || '';
+    });
+    updateEntryLivePreview();
+  }
+
+  function hasActiveWorkspaceData(entryBar) {
+    if (!currentBill) return false;
+    if (originalFinalizedSnapshot) return true;
+    if (currentBill.id || currentBill.customerId || currentBill.billNumberCustomized) return true;
+    if (Array.isArray(currentBill.items) && currentBill.items.length > 0) return true;
+    if (Array.isArray(currentBill.expenses) && currentBill.expenses.length > 0) return true;
+    if (currentBill.meta) {
+      const hasMeta = Object.keys(currentBill.meta).some(function (k) {
+        return Boolean(String(currentBill.meta[k] || '').trim());
+      });
+      if (hasMeta) return true;
+    }
+    const eb = entryBar || readEntryBarState();
+    return Boolean(
+      String(eb.name || '').trim() ||
+      String(eb.kg || '').trim() ||
+      String(eb.kgRate || '').trim() ||
+      String(eb.qty || '').trim() ||
+      String(eb.unit || '').trim() ||
+      String(eb.qtyRate || '').trim() ||
+      String(eb.directAmount || '').trim()
+    );
+  }
+
+  function saveActiveSessionNow(viewOverride) {
+    if (!VBS.Storage || typeof VBS.Storage.saveActiveSession !== 'function') return;
+    if (!currentBill || currentBill.status === 'finalized') {
+      VBS.Storage.clearActiveSession();
+      return;
+    }
+    readDispatchMetaIntoState();
+    const entryBar = readEntryBarState();
+    if (!hasActiveWorkspaceData(entryBar)) {
+      VBS.Storage.clearActiveSession();
+      return;
+    }
+    const activeView = viewOverride || (VBS.App && typeof VBS.App.getCurrentView === 'function' ? VBS.App.getCurrentView() : 'billing');
+    VBS.Storage.saveActiveSession({
+      currentView: activeView,
+      currentBill: currentBill,
+      originalFinalizedSnapshot: originalFinalizedSnapshot,
+      entryBar: entryBar,
+      savedAt: new Date().toISOString()
+    });
+  }
+
+  function restoreActiveSessionIfAny() {
+    if (!VBS.Storage || typeof VBS.Storage.getActiveSession !== 'function') return null;
+    const session = VBS.Storage.getActiveSession();
+    if (!session || !session.currentBill) return null;
+
+    currentBill = session.currentBill;
+    originalFinalizedSnapshot = session.originalFinalizedSnapshot || null;
+    syncFormFromState();
+    if (session.entryBar) {
+      applyEntryBarState(session.entryBar);
+    }
+    return session;
+  }
+
   function resetEntryBar(focusName) {
     document.getElementById('entry-name').value = '';
     document.getElementById('entry-kg').value = '';
@@ -444,6 +547,7 @@
     renderItemsTable();
     resetEntryBar(true);
     clearValidationAlert();
+    saveActiveSessionNow();
   }
 
   /* ---- Bill Items Table Rendering & Live Inline Edits ---- */
@@ -557,7 +661,7 @@
       html += (
         '<div class="expense-row" data-exp-idx="' + idx + '">' +
           '<div class="expense-name-col">' +
-            '<input type="text" class="form-control form-control-sm inline-input exp-inline-name" data-exp-idx="' + idx + '" list="expense-suggestions" value="' + Calc.escapeHtml(exp.name || '') + '" placeholder="Expense description (e.g., Travelling Expenses)" aria-label="Expense description">' +
+            '<input type="text" class="form-control form-control-sm inline-input exp-inline-name" data-exp-idx="' + idx + '" list="expense-suggestions" value="' + Calc.escapeHtml(exp.name || '') + '" placeholder="Expense description (e.g., Transport Charges)" aria-label="Expense description">' +
           '</div>' +
           '<div class="input-group input-group-sm">' +
             '<span class="input-group-text">₹</span>' +
@@ -574,6 +678,7 @@
 
     listEl.innerHTML = html;
     updateTotalsSummary();
+    saveActiveSessionNow();
   }
 
   function addExpenseRow(defaultName) {
@@ -677,6 +782,7 @@
       }
     }
     updateTotalsSummary();
+    saveActiveSessionNow();
   }
 
   /* ---- Edit Item Modal (Allows Type Switching too) ---- */
@@ -773,6 +879,7 @@
     VBS.App.hideModal('editItemModal');
     renderItemsTable();
     clearValidationAlert();
+    saveActiveSessionNow();
   }
 
   /* ---- Save Draft, Preview, Finalize, Discard ---- */
@@ -919,6 +1026,7 @@
     const saved = persistBillRecord('draft');
     if (saved) {
       syncFormFromState();
+      saveActiveSessionNow();
       VBS.App.refreshAllViews();
       VBS.App.showToast('Draft ' + saved.billNumber + ' saved.', 'success');
     }
@@ -962,6 +1070,10 @@
     const saved = persistBillRecord(targetStatus);
     if (!saved) return;
 
+    originalFinalizedSnapshot = null;
+    if (VBS.Storage && typeof VBS.Storage.clearActiveSession === 'function') {
+      VBS.Storage.clearActiveSession();
+    }
     VBS.App.refreshAllViews();
     VBS.App.showToast(
       targetStatus === 'revised'
@@ -1033,10 +1145,19 @@
 
     // Entry type radios
     document.querySelectorAll('input[name="entry-type"]').forEach(function (radio) {
-      radio.addEventListener('change', updateEntryTypeVisibility);
+      radio.addEventListener('change', function () {
+        updateEntryTypeVisibility();
+        saveActiveSessionNow();
+      });
     });
 
-    // Entry live amount calculation
+    // Entry live amount calculation & auto-save
+    ['entry-name', 'entry-unit'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', saveActiveSessionNow);
+      }
+    });
     ['entry-kg', 'entry-kg-rate', 'entry-qty', 'entry-qty-rate', 'entry-direct-amount'].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) {
@@ -1046,6 +1167,7 @@
             el.value = String(el.value).replace(/-/g, '');
           }
           updateEntryLivePreview();
+          saveActiveSessionNow();
         });
       }
     });
@@ -1114,6 +1236,7 @@
           entryUnitEl.value = qi.unit;
         }
         updateEntryLivePreview();
+        saveActiveSessionNow();
         if (qi.type === 'kg') entryKgEl.focus();
         else if (qi.type === 'quantity') entryQtyEl.focus();
         else entryDirectEl.focus();
@@ -1131,6 +1254,7 @@
         currentBill.billNumber = billNoInputEl.value;
         currentBill.billNumberCustomized = true;
         clearValidationAlert();
+        saveActiveSessionNow();
       });
       billNoInputEl.addEventListener('change', function () {
         if (!currentBill) return;
@@ -1140,6 +1264,7 @@
           currentBill.billNumberCustomized = true;
           billNoInputEl.value = trimmed;
         }
+        saveActiveSessionNow();
       });
     }
 
@@ -1158,15 +1283,31 @@
         }
         updateCustomerPreviewInfo();
         clearValidationAlert();
+        saveActiveSessionNow();
       });
     }
 
     const dateInput = document.getElementById('bill-date-input');
     if (dateInput) {
       dateInput.addEventListener('change', function () {
-        if (currentBill) currentBill.date = dateInput.value;
+        if (currentBill) {
+          currentBill.date = dateInput.value;
+          saveActiveSessionNow();
+        }
       });
     }
+
+    // Dispatch meta inputs auto-save
+    [
+      'bill-meta-ref', 'bill-meta-delivery-note', 'bill-meta-payment-terms',
+      'bill-meta-other-ref', 'bill-meta-buyer-order', 'bill-meta-dispatch-doc',
+      'bill-meta-dispatched-through', 'bill-meta-destination', 'bill-meta-terms'
+    ].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', saveActiveSessionNow);
+      }
+    });
 
     // Inline Quick Add Customer
     const btnQuickAddCust = document.getElementById('btn-quick-add-customer');
@@ -1179,6 +1320,7 @@
             ensureNumberReserved();
             if (currentBill.status === 'new') currentBill.status = 'draft';
             refreshCustomerDropdown();
+            saveActiveSessionNow();
           }
         });
       });
@@ -1209,6 +1351,7 @@
             currentBill.items.splice(idx, 1);
             renderItemsTable();
             clearValidationAlert();
+            saveActiveSessionNow();
           }
         }
       });
@@ -1218,7 +1361,7 @@
     const btnAddTravelling = document.getElementById('btn-add-travelling-expense');
     if (btnAddTravelling) {
       btnAddTravelling.addEventListener('click', function () {
-        addExpenseRow('Travelling Expenses');
+        addExpenseRow('Transport Charges');
       });
     }
     const btnAddExpense = document.getElementById('btn-add-other-expense');
@@ -1251,6 +1394,7 @@
           exp.amount = target.value;
         }
         updateTotalsSummary();
+        saveActiveSessionNow();
       });
       expensesListEl.addEventListener('click', function (e) {
         const btnRemove = e.target.closest('.btn-exp-remove');
@@ -1293,8 +1437,20 @@
     document.getElementById('btn-billing-finalize').addEventListener('click', handleFinalizeBill);
     document.getElementById('btn-billing-finalize-bottom').addEventListener('click', handleFinalizeBill);
 
-    // Initialize clean blank bill
-    startNewBill();
+    // Auto-flush unfinished bill when switching apps (e.g. checking WhatsApp on mobile)
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        saveActiveSessionNow();
+      }
+    });
+    global.addEventListener('pagehide', function () { saveActiveSessionNow(); });
+    global.addEventListener('beforeunload', function () { saveActiveSessionNow(); });
+
+    // Restore unfinished billing session if mobile browser reloaded the tab, otherwise start fresh
+    const restoredSession = restoreActiveSessionIfAny();
+    if (!restoredSession) {
+      startNewBill();
+    }
   }
 
   VBS.Billing = {
@@ -1303,6 +1459,8 @@
     loadBillForEditing: loadBillForEditing,
     refreshCustomerDropdown: refreshCustomerDropdown,
     syncFormFromState: syncFormFromState,
+    saveActiveSessionNow: saveActiveSessionNow,
+    restoreActiveSessionIfAny: restoreActiveSessionIfAny,
     getCurrentBill: function () { return currentBill; }
   };
 })(window);

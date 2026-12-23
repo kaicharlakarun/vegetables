@@ -22,7 +22,7 @@
     const billFormatEl = document.getElementById('set-bill-format');
     if (billFormatEl) billFormatEl.value = settings.billFormat || 'bill_of_supply';
     const bosTitleEl = document.getElementById('set-bos-title');
-    if (bosTitleEl) bosTitleEl.value = settings.billOfSupplyTitle || 'Bill of Supply';
+    if (bosTitleEl) bosTitleEl.value = settings.billOfSupplyTitle || 'Cash Bill';
     const gstinEl = document.getElementById('set-company-gstin');
     if (gstinEl) gstinEl.value = settings.companyGstin || '';
     const stateNameEl = document.getElementById('set-state-name');
@@ -108,7 +108,7 @@
       logoDataUrl: stagedLogoDataUrl,
       billFormat: (document.getElementById('set-bill-format') || {}).value || 'bill_of_supply',
       defaultBillTitle: document.getElementById('set-bill-title').value.trim() || preset.billTitle,
-      billOfSupplyTitle: ((document.getElementById('set-bos-title') || {}).value || '').trim() || 'Bill of Supply',
+      billOfSupplyTitle: ((document.getElementById('set-bos-title') || {}).value || '').trim() || 'Cash Bill',
       companyGstin: ((document.getElementById('set-company-gstin') || {}).value || '').trim(),
       stateName: ((document.getElementById('set-state-name') || {}).value || '').trim() || 'Andhra Pradesh',
       stateCode: ((document.getElementById('set-state-code') || {}).value || '').trim() || '37',

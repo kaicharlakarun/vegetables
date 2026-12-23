@@ -12,7 +12,8 @@
     CUSTOMERS: 'vegetable_billing_customers',
     BILLS: 'vegetable_billing_bills',
     SETTINGS: 'vegetable_billing_settings',
-    COUNTER: 'vegetable_billing_counter'
+    COUNTER: 'vegetable_billing_counter',
+    ACTIVE_SESSION: 'vegetable_billing_active_session'
   };
 
   const HEADING_PRESETS = {
@@ -64,21 +65,22 @@
       logoDataUrl: '',
       billFormat: 'bill_of_supply',
       defaultBillTitle: h.billTitle,
-      billOfSupplyTitle: 'Bill of Supply',
+      billOfSupplyTitle: 'Cash Bill',
       companyGstin: '',
       stateName: 'Andhra Pradesh',
       stateCode: '37',
       placeOfSupply: 'Andhra Pradesh',
       declarationText: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
-      footerNote: 'This is a Computer Generated Invoice',
+      footerNote: '',
       defaultLanguage: 'telugu',
       billPrefix: 'VS',
       paperSize: 'A4',
       showRupeesPaise: true,
       padMinimum15Rows: true,
       showAmountInWords: false,
-      showStamp: true,
-      showSignature: true,
+      showStamp: false,
+      showSignature: false,
+      _v2CashBillMigrated: true,
       headings: {
         dateLabel: h.dateLabel,
         sriLabel: h.sriLabel,
@@ -225,6 +227,12 @@
     const def = getDefaultSettings();
     const src = loaded && typeof loaded === 'object' ? loaded : {};
     const hSrc = src.headings && typeof src.headings === 'object' ? src.headings : {};
+    const isMigratedV2 = src._v2CashBillMigrated === true;
+    const rawBosTitle = typeof src.billOfSupplyTitle === 'string' && src.billOfSupplyTitle.trim() ? src.billOfSupplyTitle : def.billOfSupplyTitle;
+    const migratedBosTitle = !isMigratedV2 && rawBosTitle === 'Bill of Supply' ? 'Cash Bill' : rawBosTitle;
+    const rawFooterNote = typeof src.footerNote === 'string' ? src.footerNote : def.footerNote;
+    const migratedFooterNote = !isMigratedV2 && rawFooterNote === 'This is a Computer Generated Invoice' ? '' : rawFooterNote;
+
     return {
       businessName: typeof src.businessName === 'string' ? src.businessName : def.businessName,
       proprietor: typeof src.proprietor === 'string'
@@ -235,21 +243,22 @@
       logoDataUrl: typeof src.logoDataUrl === 'string' ? src.logoDataUrl : def.logoDataUrl,
       billFormat: ['bill_of_supply', 'telugu_cash_bill'].indexOf(src.billFormat) !== -1 ? src.billFormat : def.billFormat,
       defaultBillTitle: typeof src.defaultBillTitle === 'string' ? src.defaultBillTitle : def.defaultBillTitle,
-      billOfSupplyTitle: typeof src.billOfSupplyTitle === 'string' && src.billOfSupplyTitle.trim() ? src.billOfSupplyTitle : def.billOfSupplyTitle,
+      billOfSupplyTitle: migratedBosTitle,
       companyGstin: typeof src.companyGstin === 'string' ? src.companyGstin : def.companyGstin,
       stateName: typeof src.stateName === 'string' && src.stateName.trim() ? src.stateName : def.stateName,
       stateCode: typeof src.stateCode === 'string' && src.stateCode.trim() ? src.stateCode : def.stateCode,
       placeOfSupply: typeof src.placeOfSupply === 'string' && src.placeOfSupply.trim() ? src.placeOfSupply : def.placeOfSupply,
       declarationText: typeof src.declarationText === 'string' && src.declarationText.trim() ? src.declarationText : def.declarationText,
-      footerNote: typeof src.footerNote === 'string' ? src.footerNote : def.footerNote,
+      footerNote: migratedFooterNote,
       defaultLanguage: ['telugu', 'bilingual', 'english'].indexOf(src.defaultLanguage) !== -1 ? src.defaultLanguage : def.defaultLanguage,
       billPrefix: typeof src.billPrefix === 'string' && src.billPrefix.trim() ? src.billPrefix.trim() : def.billPrefix,
       paperSize: typeof src.paperSize === 'string' ? src.paperSize : def.paperSize,
       showRupeesPaise: typeof src.showRupeesPaise === 'boolean' ? src.showRupeesPaise : def.showRupeesPaise,
       padMinimum15Rows: typeof src.padMinimum15Rows === 'boolean' ? src.padMinimum15Rows : def.padMinimum15Rows,
       showAmountInWords: typeof src.showAmountInWords === 'boolean' ? src.showAmountInWords : def.showAmountInWords,
-      showStamp: typeof src.showStamp === 'boolean' ? src.showStamp : def.showStamp,
-      showSignature: typeof src.showSignature === 'boolean' ? src.showSignature : def.showSignature,
+      showStamp: isMigratedV2 && typeof src.showStamp === 'boolean' ? src.showStamp : false,
+      showSignature: isMigratedV2 && typeof src.showSignature === 'boolean' ? src.showSignature : false,
+      _v2CashBillMigrated: true,
       headings: {
         dateLabel: typeof hSrc.dateLabel === 'string' && hSrc.dateLabel.trim() ? hSrc.dateLabel : def.headings.dateLabel,
         sriLabel: typeof hSrc.sriLabel === 'string' && hSrc.sriLabel.trim() ? hSrc.sriLabel : def.headings.sriLabel,
@@ -479,6 +488,7 @@
     if (!r1.ok || !r2.ok || !r3.ok || !r4.ok) {
       return { ok: false, error: (r1.error || r2.error || r3.error || r4.error) };
     }
+    clearActiveSession();
     clearWarnings();
     return { ok: true, summary: check.summary };
   }
@@ -544,11 +554,48 @@
     return '\uFEFF' + rows.join('\r\n');
   }
 
+  function getActiveSession() {
+    let raw = null;
+    try {
+      raw = global.localStorage.getItem(KEYS.ACTIVE_SESSION);
+    } catch (e) {
+      return null;
+    }
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !parsed.currentBill || typeof parsed.currentBill !== 'object') {
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveActiveSession(session) {
+    try {
+      global.localStorage.setItem(KEYS.ACTIVE_SESSION, JSON.stringify(session));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearActiveSession() {
+    try {
+      global.localStorage.removeItem(KEYS.ACTIVE_SESSION);
+    } catch (e) {
+      // ignore
+    }
+  }
+
   function clearAllData() {
     global.localStorage.removeItem(KEYS.CUSTOMERS);
     global.localStorage.removeItem(KEYS.BILLS);
     global.localStorage.removeItem(KEYS.SETTINGS);
     global.localStorage.removeItem(KEYS.COUNTER);
+    global.localStorage.removeItem(KEYS.ACTIVE_SESSION);
     clearWarnings();
   }
 
@@ -572,6 +619,9 @@
     validateBackupPayload: validateBackupPayload,
     restoreBackupPayload: restoreBackupPayload,
     exportBillsCsv: exportBillsCsv,
+    getActiveSession: getActiveSession,
+    saveActiveSession: saveActiveSession,
+    clearActiveSession: clearActiveSession,
     clearAllData: clearAllData
   };
 })(window);

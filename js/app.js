@@ -39,6 +39,10 @@
     else if (viewName === 'customers') VBS.Customers.render();
     else if (viewName === 'settings') VBS.Settings.render();
 
+    if (VBS.Billing && typeof VBS.Billing.saveActiveSessionNow === 'function') {
+      VBS.Billing.saveActiveSessionNow(viewName);
+    }
+
     global.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -241,8 +245,14 @@
       });
     }
 
+    const activeSession = VBS.Storage.getActiveSession();
     refreshAllViews();
-    navigateTo('dashboard');
+    if (activeSession && activeSession.currentView === 'billing') {
+      navigateTo('billing');
+      showToast('Restored your unfinished bill.', 'info');
+    } else {
+      navigateTo('dashboard');
+    }
   }
 
   VBS.App = {
