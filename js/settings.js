@@ -303,6 +303,19 @@
       });
     }
 
+    const btnResetBusiness = document.getElementById('btn-reset-business-details');
+    if (btnResetBusiness) {
+      btnResetBusiness.addEventListener('click', function () {
+        const def = VBS.Storage.getDefaultSettings();
+        document.getElementById('set-business-name').value = def.businessName;
+        document.getElementById('set-proprietor').value = def.proprietor;
+        document.getElementById('set-phone').value = def.phone;
+        document.getElementById('set-address').value = def.address;
+        handleSaveSettings();
+        VBS.App.showToast('Restored default shop details.', 'success');
+      });
+    }
+
     const btnSave = document.getElementById('btn-save-settings');
     if (btnSave) btnSave.addEventListener('click', handleSaveSettings);
 

@@ -771,9 +771,14 @@
             <!-- Business Details Card -->
             <div class="col-lg-6">
               <div class="app-card p-3 p-md-4 h-100">
-                <h2 class="card-section-title mb-3">
-                  <i class="bi bi-shop me-2 text-success"></i>Business Details (Printed on Bill)
-                </h2>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                  <h2 class="card-section-title mb-0">
+                    <i class="bi bi-shop me-2 text-success"></i>Business Details (Printed on Bill)
+                  </h2>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-reset-business-details">
+                    Reset Default
+                  </button>
+                </div>
                 <div class="mb-3">
                   <label for="set-business-name" class="form-label fw-semibold">Business Name</label>
                   <input type="text" class="form-control telugu-font" id="set-business-name"

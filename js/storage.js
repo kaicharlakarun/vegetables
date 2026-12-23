@@ -81,6 +81,7 @@
       showStamp: false,
       showSignature: false,
       _v2CashBillMigrated: true,
+      _v3BusinessNameMigrated: true,
       headings: {
         dateLabel: h.dateLabel,
         sriLabel: h.sriLabel,
@@ -228,13 +229,18 @@
     const src = loaded && typeof loaded === 'object' ? loaded : {};
     const hSrc = src.headings && typeof src.headings === 'object' ? src.headings : {};
     const isMigratedV2 = src._v2CashBillMigrated === true;
+    const isMigratedV3 = src._v3BusinessNameMigrated === true;
     const rawBosTitle = typeof src.billOfSupplyTitle === 'string' && src.billOfSupplyTitle.trim() ? src.billOfSupplyTitle : def.billOfSupplyTitle;
     const migratedBosTitle = !isMigratedV2 && rawBosTitle === 'Bill of Supply' ? 'Cash Bill' : rawBosTitle;
     const rawFooterNote = typeof src.footerNote === 'string' ? src.footerNote : def.footerNote;
     const migratedFooterNote = !isMigratedV2 && rawFooterNote === 'This is a Computer Generated Invoice' ? '' : rawFooterNote;
+    const rawBizName = typeof src.businessName === 'string' ? src.businessName.trim() : '';
+    const migratedBizName = (!rawBizName || (!isMigratedV3 && rawBizName.toUpperCase() === 'KARUN'))
+      ? def.businessName
+      : src.businessName;
 
     return {
-      businessName: typeof src.businessName === 'string' ? src.businessName : def.businessName,
+      businessName: migratedBizName,
       proprietor: typeof src.proprietor === 'string'
         ? ((src.proprietor === 'ప్రొ॥ పి.ఎస్.ఎస్. సత్యనారాయణ' || src.proprietor === 'ప్రొ॥ పి.ఎన్.ఎస్. సత్యనారాయణ') ? def.proprietor : src.proprietor)
         : def.proprietor,
@@ -259,6 +265,7 @@
       showStamp: isMigratedV2 && typeof src.showStamp === 'boolean' ? src.showStamp : false,
       showSignature: isMigratedV2 && typeof src.showSignature === 'boolean' ? src.showSignature : false,
       _v2CashBillMigrated: true,
+      _v3BusinessNameMigrated: true,
       headings: {
         dateLabel: typeof hSrc.dateLabel === 'string' && hSrc.dateLabel.trim() ? hSrc.dateLabel : def.headings.dateLabel,
         sriLabel: typeof hSrc.sriLabel === 'string' && hSrc.sriLabel.trim() ? hSrc.sriLabel : def.headings.sriLabel,
