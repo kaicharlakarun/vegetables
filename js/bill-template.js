@@ -105,7 +105,7 @@
 
     const dateFormatted = Calc.formatDateDisplay(bill.date, true) || '____ / ____ / ______';
     const billNoText = Calc.escapeHtml(bill.billNumber || '');
-    const draftTag = bill.status === 'draft' ? ' (DRAFT)' : '';
+    const draftTag = '';
     const pageTag = totalPages > 1 ? ' (' + (pageIndex + 1) + '/' + totalPages + ')' : '';
 
     // Business header lines (only rendered if present in Settings — never invented)
@@ -335,7 +335,6 @@
 
     const docTitle = Calc.escapeHtml(settings.billOfSupplyTitle || 'Cash Bill');
     const billNoText = Calc.escapeHtml(bill.billNumber || '') +
-      (bill.status === 'draft' ? ' (DRAFT)' : '') +
       (totalPages > 1 ? ' (' + (pageIndex + 1) + '/' + totalPages + ')' : '');
     const datedText = Calc.escapeHtml(Calc.formatDateShortMonth(bill.date) || '');
 
@@ -615,8 +614,13 @@
     const target = document.getElementById('bill-render-target');
     const badge = document.getElementById('preview-bill-badge');
     const backLabel = document.getElementById('preview-back-label');
+    const editBtn = document.getElementById('btn-preview-edit');
 
     renderBillInto(target, bill);
+
+    if (editBtn) {
+      editBtn.classList.toggle('d-none', !(bill && bill.id));
+    }
 
     if (badge) {
       const Calc = VBS.Calculations;
@@ -654,6 +658,16 @@
       onPreviewCloseCallback = null;
       cb();
     }
+  }
+
+  function editCurrentPreviewBill() {
+    const bill = activePreviewBill;
+    if (!bill || !bill.id || !VBS.Billing || !VBS.App) return;
+    // Prevent closePreview from resetting the workspace to a blank next bill
+    onPreviewCloseCallback = null;
+    closePreview();
+    VBS.Billing.loadBillForEditing(bill.id, bill.status === 'draft' ? 'edit' : 'revise');
+    VBS.App.navigateTo('billing');
   }
 
   /**
@@ -856,11 +870,13 @@
 
   function init() {
     const btnBack = document.getElementById('btn-preview-back');
+    const btnEdit = document.getElementById('btn-preview-edit');
     const btnPrint = document.getElementById('btn-preview-print');
     const btnPdf = document.getElementById('btn-preview-download-pdf');
     const btnWhatsApp = document.getElementById('btn-preview-share-whatsapp');
 
     if (btnBack) btnBack.addEventListener('click', closePreview);
+    if (btnEdit) btnEdit.addEventListener('click', editCurrentPreviewBill);
     if (btnPrint) btnPrint.addEventListener('click', printCurrentBill);
     if (btnPdf) {
       btnPdf.addEventListener('click', function () {

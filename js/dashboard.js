@@ -101,6 +101,7 @@
           '<td class="text-end mc-actions">' +
             '<div class="btn-group btn-group-sm">' +
               '<button type="button" class="btn btn-outline-secondary btn-dash-view" data-id="' + Calc.escapeHtml(bill.id) + '" title="Preview"><i class="bi bi-eye"></i></button>' +
+              '<button type="button" class="btn btn-outline-primary btn-dash-edit" data-id="' + Calc.escapeHtml(bill.id) + '" title="Edit"><i class="bi bi-pencil"></i></button>' +
               '<button type="button" class="btn btn-outline-success btn-dash-print" data-id="' + Calc.escapeHtml(bill.id) + '" title="Print"><i class="bi bi-printer"></i></button>' +
             '</div>' +
           '</td>' +
@@ -220,13 +221,19 @@
     const recentBillsEl = document.getElementById('dashboard-recent-bills');
     if (recentBillsEl) {
       recentBillsEl.addEventListener('click', function (e) {
+        const btnEdit = e.target.closest('.btn-dash-edit');
         const btnView = e.target.closest('.btn-dash-view');
         const btnPrint = e.target.closest('.btn-dash-print');
-        const btn = btnView || btnPrint;
+        const btn = btnEdit || btnView || btnPrint;
         if (!btn) return;
         const id = btn.getAttribute('data-id');
         const bill = VBS.Storage.getBills().find(function (b) { return b.id === id; });
         if (!bill) return;
+        if (btnEdit) {
+          VBS.Billing.loadBillForEditing(bill.id, bill.status === 'draft' ? 'edit' : 'revise');
+          VBS.App.navigateTo('billing');
+          return;
+        }
         VBS.BillTemplate.openPreview(bill, {
           backLabel: 'Close Preview',
           autoPrint: Boolean(btnPrint)

@@ -212,22 +212,8 @@
   }
 
   function handleHistoryEdit(bill) {
-    if (bill.status === 'draft') {
-      VBS.Billing.loadBillForEditing(bill.id, 'edit');
-      VBS.App.navigateTo('billing');
-      return;
-    }
-
-    VBS.App.confirmAction({
-      title: 'Revise Finalized Bill?',
-      body: 'Bill <strong>' + VBS.Calculations.escapeHtml(bill.billNumber) + '</strong> is finalized. Editing it will preserve the previous total in revision history and mark the updated bill as <strong>Revised</strong>.',
-      confirmText: 'Proceed to Revise',
-      confirmClass: 'btn-primary',
-      onConfirm: function () {
-        VBS.Billing.loadBillForEditing(bill.id, 'revise');
-        VBS.App.navigateTo('billing');
-      }
-    });
+    VBS.Billing.loadBillForEditing(bill.id, bill.status === 'draft' ? 'edit' : 'revise');
+    VBS.App.navigateTo('billing');
   }
 
   function downloadCsvFile(billsToExport, filenameSuffix) {

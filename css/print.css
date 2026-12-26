@@ -63,10 +63,12 @@
   }
   .preview-toolbar-right {
     width: 100%;
+    flex-wrap: wrap;
   }
   .preview-toolbar-right .btn {
-    flex: 1;
+    flex: 1 1 22%;
     min-height: 38px;
+    white-space: nowrap;
   }
   .preview-canvas {
     padding: 0.9rem 0.5rem 2.5rem;

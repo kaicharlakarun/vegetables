@@ -975,7 +975,7 @@
     if (targetStatus === 'revised' && originalFinalizedSnapshot) {
       record.revisions.push({
         revisedAt: now,
-        previousTotalPaise: originalFinalizedSnapshot.grandTotalPaise || Calc.calculateGrandTotalPaise(originalFinalizedSnapshot.items),
+        previousTotalPaise: originalFinalizedSnapshot.grandTotalPaise || Calc.calculateGrandTotalPaise(originalFinalizedSnapshot.items, originalFinalizedSnapshot.expenses),
         previousItemCount: (originalFinalizedSnapshot.items || []).length,
         previousDate: originalFinalizedSnapshot.date,
         previousCustomerName: originalFinalizedSnapshot.customerName
